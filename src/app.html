@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大禮包線上版</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#e3e7ee;--pri:#1f4e8c;--pri2:#e8f0fb;--ok:#137a4b;--warn:#a15c00;--warnbg:#fff6e5;--bad:#b42318;--badbg:#fdecea}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;font-size:16px;line-height:1.7}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:1px}
+header nav{display:flex;gap:6px;margin-left:auto}
+header nav button{border:none;background:none;font:inherit;padding:8px 16px;border-radius:20px;cursor:pointer;color:var(--muted)}
+header nav button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:24px 28px 80px}
+.steps{display:flex;gap:8px;margin:0 0 20px;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{padding:6px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:14px}
+.steps li.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.steps li.done{color:var(--pri);border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:18px}
+.card h2{margin:0 0 6px;font-size:21px}
+.card h3{margin:18px 0 8px;font-size:17px}
+.lead{color:var(--muted);margin:0 0 16px}
+.q{margin:14px 0}
+.q .t{font-weight:600;margin-bottom:8px}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opt{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 18px;cursor:pointer;font:inherit}
+.opt.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:600}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.set{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+.set.on{border-color:var(--pri);background:var(--pri2)}
+.set b{font-size:17px;color:var(--pri)}
+.set .s{color:var(--muted);font-size:14px}
+.msg{border-radius:10px;padding:12px 16px;margin:12px 0}
+.msg.ok{background:#e9f7ef;color:var(--ok)}
+.msg.warn{background:var(--warnbg);color:var(--warn)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.grid .full{grid-column:1/-1}
+label.f{display:block}
+label.f span{display:block;font-weight:600;margin-bottom:4px}
+label.f small{display:block;color:var(--muted);font-weight:400}
+input[type=text]{width:100%;font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+input[type=text]:focus{outline:none;border-color:var(--pri)}
+.bar{display:flex;gap:12px;align-items:center;margin-top:20px}
+.bar .sp{flex:1}
+.btn{font:inherit;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 22px;cursor:pointer}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.stage{border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.stage>.h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fafbfd;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;font-weight:600}
+.stage>.h .c{color:var(--muted);font-weight:400;font-size:14px}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 14px;padding:10px 14px}
+.files label{display:flex;gap:8px;align-items:flex-start;font-size:15px;cursor:pointer}
+.files input,.stage input{margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#fafbfd}
+td.n{text-align:right;white-space:nowrap}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;background:var(--pri);width:0}
+.check li{margin:4px 0}
+.kb{display:grid;grid-template-columns:260px 1fr;gap:18px}
+.kb .list{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto}
+.kb .list button{display:block;width:100%;text-align:left;border:none;background:none;font:inherit;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:15px}
+.kb .list button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+.md{font-size:15.5px}
+.md h1{font-size:23px}.md h2{font-size:19px;margin-top:28px;border-bottom:1px solid var(--line);padding-bottom:4px}.md h3{font-size:17px}
+.md table{margin:10px 0}.md blockquote{margin:10px 0;padding:6px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.md pre{background:#f6f7f9;padding:12px;border-radius:8px;white-space:pre-wrap}
+.md code{background:#f1f3f6;padding:1px 5px;border-radius:4px}
+.hits button{display:block;text-align:left;width:100%;border:none;border-bottom:1px solid var(--line);background:none;font:inherit;padding:10px 4px;cursor:pointer}
+.hits small{color:var(--muted)}
+mark{background:#fff1a8}
+.hide{display:none}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>大禮包線上版</h1>
+  <nav><button data-tab="make" class="on">做文件</button><button data-tab="kb">查規定</button><button data-tab="about">說明</button></nav>
+</header>
+<main>
+<section id="tab-make">
+  <ol class="steps" id="steps"><li>1 選範本</li><li>2 機關資料</li><li>3 本案資料</li><li>4 選文件</li><li>5 下載</li></ol>
+
+  <div class="card step" id="s1">
+    <h2>這一案要用哪一套範本？</h2>
+    <p class="lead">回答下面的問題，會幫你挑好；也可以直接在下面點選。</p>
+    <div class="q"><div class="t">要買的是什麼？</div><div class="opts" data-q="kind"><button class="opt">工程</button><button class="opt">財物</button><button class="opt">勞務</button></div></div>
+    <div class="q"><div class="t">採購金額多少？<small style="font-weight:400;color:var(--muted)">（本期預算加上後續擴充的金額）</small></div><div class="opts" data-q="amt"><button class="opt">15萬以下</button><button class="opt">超過15萬，未達150萬</button><button class="opt">150萬以上</button></div></div>
+    <div class="q hide" id="q3"><div class="t" id="q3t"></div><div class="opts" data-q="x"><button class="opt">是</button><button class="opt">否</button></div></div>
+    <div id="pickMsg"></div>
+    <h3>六套範本</h3>
+    <div class="sets" id="sets"></div>
+    <div id="setNote"></div>
+    <div class="bar"><span class="sp"></span><button class="btn pri" id="n1" disabled>下一步</button></div>
+  </div>
+
+  <div class="card step hide" id="s2">
+    <h2>機關資料</h2>
+    <p class="lead">只要填一次。資料只存在這台電腦的瀏覽器裡，不會傳到任何地方。</p>
+    <div class="grid">
+      <label class="f full"><span>機關全銜</span><input type="text" id="school" placeholder="例：高雄市立○○國民中學"></label>
+      <label class="f"><span>上級機關</span><small>依機關全銜自動帶入，不對可以改</small><input type="text" id="upper"></label>
+      <label class="f"><span>縣市政府</span><small>用在申訴、稽核單位（國立學校免填）</small><input type="text" id="cityGov"></label>
+      <label class="f full"><span>機關地址</span><input type="text" id="addr"></label>
+    </div>
+    <div class="bar"><button class="btn" data-go="1">上一步</button><span class="sp"></span><button class="btn pri" id="n2">下一步</button></div>
+  </div>
+
+  <div class="card step hide" id="s3">
+    <h2>本案資料</h2>
+    <p class="lead">填好的會自動換進每一份文件，改過的字是藍色。沒有填、或範本裡阿標看不懂的空格，會留 ○ 並加黃底，下載後再自己補。</p>
+    <div class="grid">
+      <label class="f full"><span>案名</span><input type="text" id="name" placeholder="例：116學年度六年級畢業旅行"></label>
+      <label class="f"><span>案號</span><input type="text" id="no" placeholder="例：116-001"></label>
+      <label class="f"><span>預算金額（元）</span><input type="text" id="budget" inputmode="numeric" placeholder="例：1,200,000"></label>
+    </div>
+    <div id="amtMsg"></div>
+    <div class="bar"><button class="btn" data-go="2">上一步</button><span class="sp"></span><button class="btn pri" id="n3">下一步</button></div>
+  </div>
+
+  <div class="card step hide" id="s4">
+    <h2>要做哪些文件？</h2>
+    <p class="lead">先全部勾好了。這次用不到的階段可以取消，之後要用再回來做。</p>
+    <div id="fileList"></div>
+    <div class="bar"><button class="btn" data-go="3">上一步</button><span class="sp"></span><span id="selCount" style="color:var(--muted)"></span><button class="btn pri" id="n4">產生文件</button></div>
+  </div>
+
+  <div class="card step hide" id="s5">
+    <h2 id="doneTitle">產生中…</h2>
+    <div class="prog"><i id="progBar"></i></div>
+    <div id="result"></div>
+    <div class="bar"><button class="btn" data-go="4">上一步</button><span class="sp"></span><button class="btn" id="again">做下一案</button><button class="btn pri" id="dl" disabled>再下載一次</button></div>
+  </div>
+</section>
+
+<section id="tab-kb" class="hide">
+  <div class="kb">
+    <div class="card list" id="kbList"><input type="text" id="kbQ" placeholder="搜尋，例：押標金" style="margin-bottom:10px"><div id="kbDocs"></div></div>
+    <div class="card md" id="kbView"></div>
+  </div>
+</section>
+
+<section id="tab-about" class="hide">
+  <div class="card md" id="aboutView"></div>
+</section>
+<p class="foot">大禮包線上版　·　不用安裝、不用 AI、不用連網　·　資料只留在你的電腦</p>
+</main>
+
+<!--DATA-->
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- 六套範本 ---------- */
+const SETS = {
+  A: {t: "未達公告・勞務・參考最有利標精神（評審）", s: "例：校外教學、畢業旅行、健檢、畢冊"},
+  B: {t: "公告金額以上・勞務・公開評選準用最有利標（評選）", s: "例：委託專業服務、午餐、專車、事務性工作委外"},
+  C: {t: "公告金額以上・工程統包・評分及格最低標（審查）", s: "設計與施工一起發包"},
+  D: {t: "公告金額以上・一般工程（非統包）・評分及格最低標（審查）", s: "已完成設計圖說，依圖發包"},
+  E: {t: "未達公告・設計監造技術服務（評審）", s: "委託建築師、技師辦規劃設計監造"},
+  F: {t: "未達公告・財物含安裝（評審）", s: "設備器材，含安裝但施作比重低"},
+};
+const ANS = {};
+const st = {set: null, step: 1, out: null, outName: ""};
+
+function pick() {
+  const k = ANS.kind, a = ANS.amt, x = ANS.x;
+  const q3 = $("#q3"), t = $("#q3t");
+  let need = null;
+  if (k === "工程" && a === "150萬以上") need = "是統包嗎？（設計和施工一起發包）";
+  if (k === "勞務" && a === "超過15萬，未達150萬") need = "是委託建築師、技師辦規劃設計監造嗎？";
+  if ((k === "財物") && a === "超過15萬，未達150萬") need = "要找委員看企劃書評分嗎？（不評分、只比價格請選「否」）";
+  if (k === "勞務" && a === "超過15萬，未達150萬" && ANS.x === "否") {}
+  q3.classList.toggle("hide", !need);
+  if (need && t.textContent !== need) { t.textContent = need; delete ANS.x; $$("#q3 .opt").forEach(b => b.classList.remove("on")); }
+  let r = null, msg = "";
+  if (k && a) {
+    if (a === "15萬以下") msg = "15萬以下是小額採購，依採購法第47條、未達公告金額採購招標辦法第5條辦理，不需要整套招標文件，範本庫沒有這一套。";
+    else if (k === "工程" && a !== "150萬以上") msg = "範本庫沒有未達公告金額的工程範本，請用貴校的前案。";
+    else if (k === "工程" && ANS.x) r = ANS.x === "是" ? "C" : "D";
+    else if (k === "財物" && a === "150萬以上") msg = "範本庫沒有公告金額以上的財物範本，請用貴校的前案（契約要用財物採購契約）。";
+    else if (k === "財物" && ANS.x) { if (ANS.x === "是") r = "F"; else msg = "只比價格（最低標）的財物案，範本庫沒有這一套，請用貴校的前案。"; }
+    else if (k === "勞務" && a === "150萬以上") r = "B";
+    else if (k === "勞務" && ANS.x) r = ANS.x === "是" ? "E" : "A";
+  }
+  $("#pickMsg").innerHTML = msg ? `<div class="msg warn">${esc(msg)}</div>` : r ? `<div class="msg ok">建議用 <b>${r} 套</b>：${esc(SETS[r].t)}</div>` : "";
+  if (r) choose(r);
+}
+
+function choose(k) {
+  st.set = k;
+  $$(".set").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  $("#n1").disabled = false;
+  const sec = mdSection("10-表單範本庫說明.md", new RegExp(`${k} 套（`));
+  $("#setNote").innerHTML = sec ? `<div class="md" style="margin-top:18px">${md(sec)}</div>` : "";
+}
+
+const setFiles = k => TPL.filter(f => f.set === k || f.set === "ALL");
+$("#sets").innerHTML = Object.entries(SETS).map(([k, v]) => {
+  const n = setFiles(k).length;
+  return `<button class="set" data-k="${k}"><b>${k} 套</b>　<span class="s">${n} 件</span><div>${esc(v.t)}</div><div class="s">${esc(v.s)}</div></button>`;
+}).join("");
+$$(".set").forEach(b => b.onclick = () => { if (st.set !== b.dataset.k) $("#pickMsg").innerHTML = ""; choose(b.dataset.k); });
+$$(".opts").forEach(g => g.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+  g.querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b));
+  ANS[g.dataset.q] = b.textContent;
+  if (g.dataset.q !== "x") { delete ANS.x; $$("#q3 .opt").forEach(x => x.classList.remove("on")); }
+  pick();
+}));
+
+/* ---------- 步驟切換 ---------- */
+function go(n) {
+  st.step = n;
+  $$(".step").forEach((s, i) => s.classList.toggle("hide", i !== n - 1));
+  $$("#steps li").forEach((l, i) => { l.className = i === n - 1 ? "on" : i < n - 1 ? "done" : ""; });
+  window.scrollTo(0, 0);
+}
+$$("[data-go]").forEach(b => b.onclick = () => go(+b.dataset.go));
+$("#n1").onclick = () => go(2);
+$("#n2").onclick = () => { saveOrg(); go(3); };
+$("#n3").onclick = () => { buildList(); go(4); };
+$("#n4").onclick = generate;
+$("#again").onclick = () => { ["name", "no", "budget"].forEach(id => $("#" + id).value = ""); $("#amtMsg").innerHTML = ""; go(1); };
+$("#dl").onclick = () => download();
+
+/* ---------- 機關資料（存在本機瀏覽器） ---------- */
+const ORG = ["school", "upper", "cityGov", "addr"];
+try { const o = JSON.parse(localStorage.getItem("dlb-org") || "{}"); ORG.forEach(k => { if (o[k]) $("#" + k).value = o[k]; }); } catch (e) {}
+function saveOrg() { const o = {}; ORG.forEach(k => o[k] = $("#" + k).value.trim()); try { localStorage.setItem("dlb-org", JSON.stringify(o)); } catch (e) {} }
+let upperTouched = !!$("#upper").value, cityTouched = !!$("#cityGov").value;
+$("#upper").oninput = () => upperTouched = true;
+$("#cityGov").oninput = () => cityTouched = true;
+$("#school").oninput = () => {
+  const s = $("#school").value.trim();
+  let up = "", cg = "";
+  if (/^國立/.test(s)) up = "教育部國民及學前教育署";
+  else { const m = s.match(/^(.{1,3}?[市縣])立/); if (m) { cg = m[1] + "政府"; up = cg + (m[1].endsWith("縣") ? "教育處" : "教育局"); } }
+  if (!upperTouched) $("#upper").value = up;
+  if (!cityTouched) $("#cityGov").value = cg;
+};
+
+/* ---------- 金額檢查 ---------- */
+const num = s => +String(s).replace(/[^\d]/g, "") || 0;
+$("#budget").oninput = () => {
+  const n = num($("#budget").value);
+  if (n) $("#budget").value = n.toLocaleString("en-US");
+  const big = n >= 1500000, set = st.set;
+  let m = "";
+  if (n && n <= 150000) m = `<div class="msg bad">${n.toLocaleString("en-US")} 元是小額採購（15萬以下），不用整套招標文件。請再確認金額。</div>`;
+  else if (n && big && "AEF".includes(set)) m = `<div class="msg bad">${set} 套是未達公告金額（150萬）用的，這一案已經 150 萬以上，請回第 1 步重選。</div>`;
+  else if (n && !big && "BCD".includes(set)) m = `<div class="msg bad">${set} 套是公告金額（150萬）以上用的，這一案未達 150 萬，請回第 1 步重選。</div>`;
+  $("#amtMsg").innerHTML = m;
+};
+
+/* ---------- 選文件 ---------- */
+function stageOf(f) { return f.stage || "通知廠商（審標、決標結果）"; }
+function buildList() {
+  const fs = setFiles(st.set);
+  const groups = {};
+  fs.forEach(f => (groups[stageOf(f)] = groups[stageOf(f)] || []).push(f));
+  const keys = Object.keys(groups).sort((a, b) => (a.startsWith("通知") ? 99 : parseInt(a)) - (b.startsWith("通知") ? 99 : parseInt(b)));
+  $("#fileList").innerHTML = keys.map((g, gi) => `<div class="stage"><label class="h"><input type="checkbox" checked data-g="${gi}">${esc(g)}<span class="c">${groups[g].length} 件</span></label>
+    <div class="files">${groups[g].map(f => `<label><input type="checkbox" checked data-gi="${gi}" data-i="${TPL.indexOf(f)}">${esc((f.sub ? f.sub + " ／ " : "") + f.name.replace(/\.(docx|xlsx)$/, ""))}${f.name.endsWith(".xlsx") ? "（Excel）" : ""}</label>`).join("")}</div></div>`).join("");
+  $$("#fileList [data-g]").forEach(c => c.onchange = () => { $$(`#fileList [data-gi="${c.dataset.g}"]`).forEach(x => x.checked = c.checked); count(); });
+  $$("#fileList [data-i]").forEach(c => c.onchange = count);
+  count();
+}
+function count() { const n = $$("#fileList [data-i]:checked").length; $("#selCount").textContent = `已選 ${n} 件`; $("#n4").disabled = !n; }
+
+/* ---------- 換字規則 ---------- */
+const O = "[○〇]+";
+const RULES = [
+  ["name", `(${O}（案名）)`],
+  ["upper", `(${O}（上級機關）)`],
+  ["upper", `上級機關名稱[：:]\\s*(${O}市政府教育局)`],
+  ["addr", `(${O}（機關地址）)`],
+  ["school", `(高雄市${O}區${O}國民小(?:\\(中\\))?學?)`],
+  ["school", `(${O}學校)`],
+  ["school", `委託人[：:]\\s*([_＿]{5,})`],  ["no", `案\\s*號\\s*[：:︰]?\\s*((?:FH\\s*)?${O}-${O})`],
+  ["no", `「((?:FH\\s*)?${O}-${O})，`],
+  ["cityGov", `(${O}市政府)(?=採購申訴|採購稽核)`],
+  ["budget", `預算金額[^○〇]{0,200}?([○〇][○〇萬,，]*元)`],
+].map(([f, r]) => ({f, re: new RegExp(r, "gd")}));
+
+function edits(text, V) {
+  const out = [];
+  for (const r of RULES) {
+    const v = V[r.f];
+    if (!v) continue;
+    r.re.lastIndex = 0;
+    let m;
+    while ((m = r.re.exec(text))) {
+      const [s, e] = m.indices[1];
+      if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k: "fill"});
+      if (m[0].length === 0) r.re.lastIndex++;
+    }
+  }
+  const re = /[○〇]+/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const s = m.index, e = s + m[0].length;
+    if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, k: "mark"});
+  }
+  return out.sort((a, b) => b.s - a.s);
+}
+function applyStr(text, V) {
+  const es = edits(text, V);
+  let f = 0, k = 0;
+  for (const x of es) { if (x.k === "fill") { text = text.slice(0, x.s) + x.v + text.slice(x.e); f++; } else k++; }
+  return {text, f, k};
+}
+
+/* ---------- Word：逐段換字、改到的字藍色、留下的空格黃底 ---------- */
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const RPR_ORDER = ["rStyle","rFonts","b","bCs","i","iCs","caps","smallCaps","strike","dstrike","outline","shadow","emboss","imprint","noProof","snapToGrid","vanish","webHidden","color","spacing","w","kern","position","sz","szCs","highlight","u","effect","bdr","shd","fitText","vertAlign","rtl","cs","em","lang","eastAsianLayout","specVanish","oMath"];
+function setProp(run, name, val) {
+  let rpr = [...run.childNodes].find(n => n.localName === "rPr" && n.namespaceURI === W);
+  const doc = run.ownerDocument;
+  if (!rpr) { rpr = doc.createElementNS(W, "w:rPr"); run.insertBefore(rpr, run.firstChild); }
+  [...rpr.childNodes].filter(n => n.localName === name).forEach(n => rpr.removeChild(n));
+  const el = doc.createElementNS(W, "w:" + name);
+  el.setAttributeNS(W, "w:val", val);
+  const idx = RPR_ORDER.indexOf(name);
+  const after = [...rpr.childNodes].find(n => RPR_ORDER.indexOf(n.localName) > idx);
+  rpr.insertBefore(el, after || null);
+}
+function ownP(n) { for (let x = n.parentNode; x; x = x.parentNode) if (x.localName === "p" && x.namespaceURI === W) return x; return null; }
+function segs(p) {
+  const ts = [...p.getElementsByTagNameNS(W, "t")].filter(t => ownP(t) === p);
+  let pos = 0;
+  return ts.map(t => { const s = pos; pos += t.textContent.length; return {t, s, e: pos}; });
+}
+function cleanRun(t) {
+  const r = t.parentNode;
+  if (!r || r.localName !== "r") return null;
+  const kids = [...r.childNodes].filter(n => n.nodeType === 1 && n.localName !== "rPr");
+  return kids.length === 1 && kids[0] === t ? r : null;
+}
+function splitAt(p, pos) {
+  for (const g of segs(p)) {
+    if (pos > g.s && pos < g.e) {
+      const r = cleanRun(g.t);
+      if (!r) return false;
+      const k = pos - g.s, txt = g.t.textContent;
+      const r2 = r.cloneNode(true);
+      const t2 = [...r2.childNodes].find(n => n.localName === "t");
+      g.t.textContent = txt.slice(0, k); t2.textContent = txt.slice(k);
+      g.t.setAttribute("xml:space", "preserve"); t2.setAttribute("xml:space", "preserve");
+      r.parentNode.insertBefore(r2, r.nextSibling);
+      return true;
+    }
+  }
+  return true;
+}
+function doPara(p, V, cnt) {
+  const text = segs(p).map(g => g.t.textContent).join("");
+  if (!/[○〇]/.test(text)) return;
+  for (const x of edits(text, V)) {
+    const clean = splitAt(p, x.e) && splitAt(p, x.s);
+    const inside = segs(p).filter(g => g.s < x.e && x.s < g.e);
+    if (!inside.length) continue;
+    if (x.k === "fill") cnt.f++; else cnt.k++;
+    if (clean && inside.every(g => g.s >= x.s && g.e <= x.e && cleanRun(g.t))) {
+      if (x.k === "fill") { inside.forEach((g, i) => { g.t.textContent = i ? "" : x.v; g.t.setAttribute("xml:space", "preserve"); setProp(g.t.parentNode, "color", "0000FE"); }); }
+      else inside.forEach(g => setProp(g.t.parentNode, "highlight", "yellow"));
+    } else if (x.k === "fill") {
+      // 拆不開的少數情況：只換字，不上色
+      inside.forEach((g, i) => {
+        const a = Math.max(x.s, g.s) - g.s, b = Math.min(x.e, g.e) - g.s, s = g.t.textContent;
+        g.t.textContent = s.slice(0, a) + (i ? "" : x.v) + s.slice(b);
+        g.t.setAttribute("xml:space", "preserve");
+      });
+    }
+  }
+}
+function xmlDoc(s) { return new DOMParser().parseFromString(s, "application/xml"); }
+function xmlStr(doc, orig) { const decl = (orig.match(/^<\?xml[^>]*\?>/) || [""])[0]; return decl + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>/, ""); }
+function doWordXml(s, V, cnt) {
+  const doc = xmlDoc(s);
+  if (doc.getElementsByTagName("parsererror").length) return s;
+  [...doc.getElementsByTagNameNS(W, "p")].forEach(p => doPara(p, V, cnt));
+  return xmlStr(doc, s);
+}
+function doSheetStrings(s, V, cnt) {
+  const doc = xmlDoc(s);
+  if (doc.getElementsByTagName("parsererror").length) return s;
+  for (const si of [...doc.getElementsByTagName("si"), ...doc.getElementsByTagName("is")]) {
+    const ts = [...si.getElementsByTagName("t")];
+    const text = ts.map(t => t.textContent).join("");
+    if (!/[○〇]/.test(text)) continue;
+    const r = applyStr(text, V);
+    cnt.f += r.f; cnt.k += r.k;
+    if (r.f) { ts[0].textContent = r.text; ts[0].setAttribute("xml:space", "preserve"); ts.slice(1).forEach(t => t.textContent = ""); }
+  }
+  for (const tag of ["oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"])
+    for (const h of [...doc.getElementsByTagName(tag)]) { const r = applyStr(h.textContent, V); cnt.f += r.f; cnt.k += r.k; h.textContent = r.text; }
+  return xmlStr(doc, s);
+}
+
+/* ---------- zip 讀寫（瀏覽器內建壓縮，不用外掛） ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function pipe(data, stream) { return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer()); }
+function unzip(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let e = buf.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  const n = dv.getUint16(e + 10, true);
+  let off = dv.getUint32(e + 16, true);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const method = dv.getUint16(off + 10, true), crc = dv.getUint32(off + 16, true), csize = dv.getUint32(off + 20, true), usize = dv.getUint32(off + 24, true);
+    const nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(off + 46, off + 46 + nl));
+    off += 46 + nl + xl + cl;
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+    out.push({name, method, crc, usize, raw: buf.subarray(start, start + csize)});
+  }
+  return out;
+}
+async function readEntry(en) { return en.method === 0 ? en.raw : pipe(en.raw, new DecompressionStream("deflate-raw")); }
+async function zip(entries) {
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    if (e.data) { e.crc = crc32(e.data); e.usize = e.data.length; e.raw = await pipe(e.data, new CompressionStream("deflate-raw")); e.method = 8; }
+    const nm = enc.encode(e.name), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, e.method, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, e.crc, true); h.setUint32(18, e.raw.length, true); h.setUint32(22, e.usize, true); h.setUint16(26, nm.length, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, e.method, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, e.crc, true); c.setUint32(20, e.raw.length, true); c.setUint32(24, e.usize, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    parts.push(new Uint8Array(h.buffer), nm, e.raw); cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + e.raw.length;
+  }
+  const cs = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], {type: "application/zip"});
+}
+function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+
+/* ---------- 產生一份文件 ---------- */
+async function fillFile(f, V) {
+  const ents = unzip(b64(f.b)), cnt = {f: 0, k: 0}, out = [];
+  const dec = new TextDecoder(), enc = new TextEncoder();
+  for (const en of ents) {
+    const word = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(en.name);
+    const xl = /^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(en.name);
+    if (word || xl) {
+      const s = dec.decode(await readEntry(en));
+      if (/[○〇]/.test(s)) { out.push({name: en.name, data: enc.encode(word ? doWordXml(s, V, cnt) : doSheetStrings(s, V, cnt))}); continue; }
+    }
+    out.push({name: en.name, method: en.method, crc: en.crc, usize: en.usize, raw: en.raw});
+  }
+  return {blob: await zip(out), cnt};
+}
+
+async function generate() {
+  go(5);
+  $("#dl").disabled = true; $("#doneTitle").textContent = "產生中…"; $("#result").innerHTML = "";
+  const V = {};
+  ORG.forEach(k => V[k] = $("#" + k).value.trim());
+  V.name = $("#name").value.trim(); V.no = $("#no").value.trim();
+  const n = num($("#budget").value); V.budget = n ? n.toLocaleString("en-US") + "元" : "";
+  const sel = $$("#fileList [data-i]:checked").map(c => TPL[+c.dataset.i]);
+  const root = (V.name || "新案").replace(/[\\/:*?"<>|]/g, "_");
+  const ents = [], rows = [];
+  for (let i = 0; i < sel.length; i++) {
+    const f = sel[i];
+    $("#progBar").style.width = Math.round(i / sel.length * 100) + "%";
+    try {
+      const {blob, cnt} = await fillFile(f, V);
+      const path = [root, stageOf(f), f.sub, f.name].filter(Boolean).join("/");
+      ents.push({name: path, data: new Uint8Array(await blob.arrayBuffer())});
+      rows.push({f, cnt, path});
+    } catch (e) { rows.push({f, err: String(e)}); }
+  }
+  const lines = ["大禮包線上版　產出說明", "", `案名：${V.name}`, `案號：${V.no}`, `範本：${st.set} 套　${SETS[st.set].t}`, "",
+    "藍字＝已經換成本案資料的地方；黃底的 ○＝還要自己填的空格（日期、人名、廠商、評分等）。", "範本裡有些舉例的數字或日期不是 ○，也要逐份看過。", "",
+    "每份文件還要自己填的空格數：", ...rows.map(r => `　${r.err ? "（失敗）" : String(r.cnt.k).padStart(3)}　${r.path || r.f.name}`), "",
+    `工程會範本版次（${fmtD(CHECKED)} 連到工程會網站查核）：`, "藍字黃底＝工程會新版修正的地方。", ...rows.filter(r => r.f.ver).flatMap(r => [`　${r.f.name}：${verNote(r.f)}`, ...(r.f.ver.要人看明細 || []).map(x => `　　・請看這段：${x}…`)]), "",
+    "定稿前一定要自己檢查：", ...CHECK.map((c, i) => `　${i + 1}. ${c}`)];
+  ents.push({name: `${root}/請先看我.txt`, data: new TextEncoder().encode("﻿" + lines.join("\r\n"))});
+  $("#progBar").style.width = "100%";
+  st.out = await zip(ents); st.outName = `${root}.zip`;
+  download();
+  const ok = rows.filter(r => !r.err), fills = ok.reduce((a, r) => a + r.cnt.f, 0), left = ok.reduce((a, r) => a + r.cnt.k, 0);
+  $("#doneTitle").textContent = "做好了，已經下載";
+  $("#dl").disabled = false;
+  $("#result").innerHTML = `<div class="msg ok">共 ${ok.length} 份文件，自動填好 ${fills} 處（藍字），還有 ${left} 個空格要自己填（黃底 ○）。下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」。</div>`
+    + (rows.some(r => r.err) ? `<div class="msg bad">有 ${rows.filter(r => r.err).length} 份做不出來：${rows.filter(r => r.err).map(r => esc(r.f.name)).join("、")}</div>` : "")
+    + `<h3>定稿前一定要自己檢查</h3><ol class="check">${CHECK.map(c => `<li>${esc(c)}</li>`).join("")}</ol>`
+    + `<h3>每份文件</h3><p class="lead">工程會範本已在 ${fmtD(CHECKED)} 對照工程會網站最新版。藍字黃底是工程會新版修正的地方。</p><table><tr><th>文件</th><th>已填</th><th>還要自己填</th><th>工程會範本</th></tr>${ok.map(r => `<tr><td>${esc(r.path.split("/").slice(1).join(" ／ "))}</td><td class="n">${r.cnt.f}</td><td class="n">${r.cnt.k}</td><td>${esc(verNote(r.f))}</td></tr>`).join("")}</table>`;
+}
+const fmtV = v => v && v.length === 7 ? `${v.slice(0, 3)}.${+v.slice(3, 5)}.${+v.slice(5)}` : (v || "");
+const fmtD = d => { const [y, m, dd] = (d || "").split("-"); return y ? `${y - 1911}.${+m}.${+dd}` : ""; };
+function verNote(f) {
+  const v = f.ver; if (!v) return "";
+  const L = fmtV(v.最新版);
+  if (v.狀態 === "最新") return `工程會 ${L} 版（最新）`;
+  if (v.狀態 === "已換成新版") return `已換成工程會 ${L} 版` + (v.工程會大幅修正 ? "，工程會大幅修正，請整份看過" : "，修正處藍字黃底") + (v.要人看 ? `；有 ${v.要人看} 處原本的勾選要重新確認` : "");
+  if (v.狀態 === "整份換成新版") return `已換成工程會 ${L} 版`;
+  if (v.狀態 === "改用工程會最新版，勾選已搬過來") return `已換成工程會 ${L} 版（工程會大幅修正，請整份看過），原本的勾選已搬過來` + (v.要人看 ? `；有 ${v.要人看} 處新版找不到對應，要自己勾` : "");
+  return v.狀態;
+}
+function download() {
+  if (!st.out) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(st.out); a.download = st.outName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const CHECK = [
+  "金額級距與決標方式再核一次，這決定整套文件對不對。",
+  "案號、案名、金額、日期在公告簽、投標須知、證件審查表、底價表、採購網公告五處完全一致。",
+  "投標須知、契約、聲明書已在查核日換成工程會最新版；離查核日比較久了，到工程會網站看有沒有更新的版本。",
+  "勾選方框逐項確認，公告與投標須知要一致。",
+  "廠商名稱、金額、日期逐字核對；押標金帳戶改成貴校專戶。",
+  "法條引用自己查一次來源。",
+];
+
+/* ---------- 查規定：md 閱讀 ---------- */
+function inline(s) { return esc(s).replace(/&lt;br\s*\/?&gt;/g, "<br>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
+function md(src) {
+  const L = src.replace(/\r/g, "").split("\n"), h = [];
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i];
+    if (/^```/.test(l)) { const b = []; while (++i < L.length && !/^```/.test(L[i])) b.push(L[i]); h.push(`<pre>${esc(b.join("\n"))}</pre>`); continue; }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { h.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if (/^---+\s*$/.test(l)) { h.push("<hr>"); continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]); i--;
+      const cells = r => r.replace(/^\||\|\s*$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter(r => !/^\|[\s:|-]+\|?\s*$/.test(r));
+      h.push("<table>" + body.map((r, j) => "<tr>" + cells(r).map(c => j ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join("") + "</tr>").join("") + "</table>");
+      continue;
+    }
+    if (/^>/.test(l)) { const b = []; while (i < L.length && /^>/.test(L[i])) b.push(L[i++].replace(/^>\s?/, "")); i--; h.push(`<blockquote>${b.map(inline).join("<br>")}</blockquote>`); continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const ord = /^\s*\d+\./.test(l), b = [];
+      while (i < L.length && (/^\s*([-*]|\d+\.)\s+/.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && b.length))) {
+        if (/^\s*([-*]|\d+\.)\s+/.test(L[i])) b.push(L[i].replace(/^\s*([-*]|\d+\.)\s+/, "")); else b[b.length - 1] += "<br>" + L[i].trim();
+        i++;
+      }
+      i--; h.push(`<${ord ? "ol" : "ul"}>${b.map(x => `<li>${inline(x).replace(/&lt;br&gt;/g, "<br>")}</li>`).join("")}</${ord ? "ol" : "ul"}>`); continue;
+    }
+    if (!l.trim()) continue;
+    const b = [l]; while (i + 1 < L.length && L[i + 1].trim() && !/^(#|\||>|```|\s*([-*]|\d+\.)\s|---)/.test(L[i + 1])) b.push(L[++i]);
+    h.push(`<p>${b.map(inline).join("<br>")}</p>`);
+  }
+  return h.join("\n");
+}
+function sections(name) {
+  const d = MD.find(m => m.name === name); if (!d) return [];
+  const out = []; let cur = {h: "", t: []};
+  d.text.replace(/\r/g, "").split("\n").forEach(l => { if (/^##\s/.test(l)) { out.push(cur); cur = {h: l.replace(/^#+\s*/, ""), t: [l]}; } else cur.t.push(l); });
+  out.push(cur);
+  return out.map(s => ({h: s.h, text: s.t.join("\n")}));
+}
+function mdSection(name, re) { const s = sections(name).find(x => re.test(x.h)); return s && s.text; }
+const KB = MD.filter(m => !/^00-/.test(m.name));
+function showDoc(i, anchor) {
+  $$("#kbDocs button").forEach((b, j) => b.classList.toggle("on", j === i));
+  $("#kbView").innerHTML = md(KB[i].text);
+  if (anchor) { const h = $$("#kbView h2,#kbView h3").find(x => x.textContent === anchor); if (h) { h.scrollIntoView(); window.scrollBy(0, -80); return; } }
+  window.scrollTo(0, 0);
+}
+function kbList() {
+  $("#kbDocs").innerHTML = KB.map((m, i) => `<button>${esc(m.name.replace(/\.md$/, "").replace(/^\d+-/, ""))}</button>`).join("");
+  $$("#kbDocs button").forEach((b, i) => b.onclick = () => showDoc(i));
+}
+$("#kbQ").oninput = () => {
+  const q = $("#kbQ").value.trim();
+  if (!q) { showDoc(0); return; }
+  const hits = [];
+  KB.forEach((m, i) => sections(m.name).forEach(s => {
+    const at = s.text.indexOf(q);
+    if (at >= 0) hits.push({i, h: s.h || m.name, snip: s.text.slice(Math.max(0, at - 40), at + 60).replace(/\n/g, " "), n: s.text.split(q).length - 1});
+  }));
+  $$("#kbDocs button").forEach(b => b.classList.remove("on"));
+  $("#kbView").innerHTML = `<h2>「${esc(q)}」找到 ${hits.length} 段</h2><div class="hits">${hits.map((x, j) => `<button data-j="${j}"><b>${esc(x.h)}</b>　<small>${esc(KB[x.i].name.replace(/\.md$/, ""))}</small><br><small>…${esc(x.snip).split(esc(q)).join(`<mark>${esc(q)}</mark>`)}…</small></button>`).join("")}</div>`;
+  $$("#kbView .hits button").forEach(b => b.onclick = () => { const x = hits[+b.dataset.j]; showDoc(x.i, x.h); });
+};
+kbList(); showDoc(0);
+
+/* ---------- 說明 ---------- */
+$("#aboutView").innerHTML = md(`# 大禮包線上版怎麼用
+
+這是把「學校採購承辦知識庫」大禮包做成網頁：**不用安裝、不用 AI、不用訂閱**，打開就能用。
+
+1. **做文件**：回答幾個問題選出 A～F 哪一套範本，填機關和本案資料，按「產生文件」，整套 Word／Excel 會打包下載。
+2. **查規定**：知識庫的內容都在這裡，可以搜尋，例如「押標金」「流標」「底價」。
+
+## 下載的文件
+
+- **藍字**：已經換成本案資料的地方（機關全銜、上級機關、案名、案號、預算金額等）。
+- **黃底的 ○**：還要自己填的空格，例如日期、人名、廠商、評分。
+- 範本裡有些舉例的數字或日期不是 ○，也要逐份看過。
+- 投標須知和契約請到工程會網站下載最新版再核對。
+
+## 資料放在哪裡
+
+- 你填的資料**只留在你這台電腦的瀏覽器**，不會上傳到任何地方。
+- 機關資料會記住，下次打開自動帶入；換電腦要重填。
+
+## 工程會範本都是最新版嗎
+
+網頁每週一會自動連到工程會網站，查投標須知、各類契約、投標廠商聲明書的最新版；有新版就換掉舊的，範本原本的勾選和填法照樣搬過去，工程會修正的地方標藍字黃底，網頁自動更新，大家打開就是新版。這一版的查核日期是 **${fmtD(CHECKED)}**，各份版次在下面的表。自動更新只讀工程會公開的範本頁面，不會傳送任何使用者或案件資料。
+
+<?VERTABLE?>
+
+## 紅線：這幾件事一定要人看
+
+- 最後檢核一定是承辦人自己做，法律責任在承辦人身上。
+- 金額級距與決標方式自己再核一次。
+- 勾選符號逐項確認，公告與須知必須一致。
+- 廠商名稱、金額、日期逐字核對。
+- 法條引用自己查一次來源。
+`).replace(/<p>&lt;\?VERTABLE\?&gt;<\/p>|<\?VERTABLE\?>/, `<table><tr><th>套</th><th>文件</th><th>工程會範本</th></tr>${TPL.filter(f => f.ver).map(f => `<tr><td>${f.set}</td><td>${esc(f.name.replace(/\.docx$/, ""))}</td><td>${esc(verNote(f))}</td></tr>`).join("")}</table>`);
+
+/* ---------- 分頁 ---------- */
+$$("header nav button").forEach(b => b.onclick = () => {
+  $$("header nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["make", "kb", "about"].forEach(t => $("#tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  window.scrollTo(0, 0);
+});
+go(1);
+</script>
+</body>
+</html>

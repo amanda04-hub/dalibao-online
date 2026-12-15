@@ -1,0 +1,61 @@
+# 每週自動：連到工程會查最新範本 → 舊的換新（原本的勾選與填寫搬過去）→ 重新產生網頁 → 放上 GitHub 網頁。
+# 只讀工程會公開網頁；不收集、不傳送任何使用者或案件資料（使用者的資料只在自己的瀏覽器裡）。
+name: 每週查工程會最新範本並更新網頁
+
+on:
+  schedule:
+    - cron: "0 19 * * 0"        # 每週一 凌晨 3 點（台灣時間）
+  workflow_dispatch:              # 也可以在 GitHub 上按「Run workflow」馬上跑一次
+  push:
+    branches: [main]
+
+permissions:
+  contents: write                 # 記下這次的版次（state/版次.json）
+  pages: write
+  id-token: write
+  issues: write                   # 有更新就開 issue（GitHub 會寄信通知）
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝 LibreOffice（把工程會的 .doc 舊格式轉成 .docx）
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer
+      - run: pip install python-docx
+      - name: 查工程會最新版、換新範本、產生網頁
+        run: python build.py
+      - id: notify
+        name: 跟上次比
+        run: python tools/notify.py
+      - name: 有更新就開 issue（寄信通知）
+        if: steps.notify.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "$(cat build/issue_title.txt)" --body-file build/issue.md
+      - name: 記下這次的版次
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/
+          git diff --cached --quiet || (git commit -m "每週查核工程會範本版次" && git push)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
