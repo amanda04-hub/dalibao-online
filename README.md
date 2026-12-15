@@ -13,6 +13,7 @@
 | `source/通用版MD/` | 大禮包原檔（知識庫 md、範本庫） |
 | `src/app.html` | 網頁本體 |
 | `src/merge.js` | 沿用舊案：三方合併、搬勾選（tools/merge3.py、carry_choices.py 的瀏覽器版） |
+| `src/轉新格式.bat` | 舊案裡的 .doc、.xls 一次轉成 .docx、.xlsx（用電腦上的 Word／Excel，沒有就用 LibreOffice）；網站上包成 `轉新格式.zip` 給人下載 |
 | `build.py` | 產生網頁（先跑 `tools/update_templates.py` 換新範本） |
 | `tools/` | 查工程會最新版、三方合併、搬勾選、通知 |
 | `.github/workflows/update.yml` | 每週自動更新 |

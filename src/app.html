@@ -695,7 +695,7 @@ function addFiles(list) {
   const c = k => OLD.files.filter(x => x.kind === k).length;
   const old = c("oldfmt");
   $("#oldList").innerHTML = OLD.files.length ? `<div class="msg ok">共 ${OLD.files.length} 個檔案：工程會範本 ${c("pcc")} 份會對照最新版，其他 Word／Excel ${c("word") + c("excel")} 份會換成這次的資料。</div>`
-    + (old ? `<div class="msg warn">有 ${old} 份是舊格式（.doc、.xls），網頁沒辦法改，會原樣放回。要換資料的話，請先用 Word／Excel 開啟，另存成 .docx／.xlsx 再放進來。</div>` : "")
+    + (old ? `<div class="msg warn">有 ${old} 份是舊格式（.doc、.xls），網頁沒辦法改，會原樣放回。<br>要換資料的話，請先<a href="https://amanda04-hub.github.io/dalibao-online/轉新格式.zip" download>下載轉檔小工具</a>：解壓縮後，把舊案資料夾拖到「轉新格式.bat」上，它會在旁邊做一份「（新格式）」資料夾，再把那份拖進來。電腦要有 Word／Excel。</div>` : "")
     + `<table><tr><th>檔案</th><th style="width:160px">處理方式</th></tr>${OLD.files.map(x => `<tr><td>${esc(x.path)}</td><td><span class="tag ${KIND[x.kind][1]}">${KIND[x.kind][0]}</span></td></tr>`).join("")}</table>` : "";
   $("#no1").disabled = !OLD.files.length;
 }

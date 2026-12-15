@@ -46,4 +46,9 @@ site = HERE / "site"
 site.mkdir(exist_ok=True)
 (site / "index.html").write_text(page, encoding="utf-8")
 update_templates.export_pcc(site / "pcc")          # 「沿用舊案」用的工程會各版條文（網頁連線時才讀）
+# 舊格式一次轉檔小工具（.bat 要用 CRLF；包成 zip 下載，瀏覽器才不會擋）
+import zipfile  # noqa: E402
+bat = (HERE / "src" / "轉新格式.bat").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n")
+with zipfile.ZipFile(site / "轉新格式.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("轉新格式.bat", bat.encode("utf-8"))
 print(f"{len(uniq)} 份範本、{len(mds)} 份 md → {out}（{out.stat().st_size / 1e6:.1f} MB）")
