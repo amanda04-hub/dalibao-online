@@ -151,6 +151,7 @@ mark{background:#fff1a8}
 <p class="foot">大禮包線上版　·　不用安裝、不用 AI、不用連網　·　資料只留在你的電腦</p>
 </main>
 
+<div id="loading" style="position:fixed;inset:0;background:rgba(244,246,249,.92);display:flex;align-items:center;justify-content:center;z-index:20;font-size:18px;color:#1f4e8c">網頁載入中，範本比較多，第一次打開約需 10 秒…</div>
 <!--DATA-->
 
 <script>
@@ -634,6 +635,7 @@ $$("header nav button").forEach(b => b.onclick = () => {
   window.scrollTo(0, 0);
 });
 go(1);
+$("#loading").remove();
 </script>
 </body>
 </html>
