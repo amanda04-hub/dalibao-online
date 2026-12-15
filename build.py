@@ -38,10 +38,12 @@ for t in tpl:
 mds = [{"name": p.name, "text": p.read_text(encoding="utf-8")} for p in sorted(SRC.glob("*.md"))]
 
 data = "<script>window.CHECKED=" + json.dumps(VER["查核日期"]) + ";window.TPL=" + json.dumps(uniq, ensure_ascii=False) + ";window.MD=" + json.dumps(mds, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
-page = (HERE / "src" / "app.html").read_text(encoding="utf-8").replace("<!--DATA-->", data)
+merge_js = "<script>" + (HERE / "src" / "merge.js").read_text(encoding="utf-8") + "</script>"
+page = (HERE / "src" / "app.html").read_text(encoding="utf-8").replace("<!--DATA-->", data + merge_js)
 out = HERE / "大禮包線上版.html"
 out.write_text(page, encoding="utf-8")
 site = HERE / "site"
 site.mkdir(exist_ok=True)
 (site / "index.html").write_text(page, encoding="utf-8")
+update_templates.export_pcc(site / "pcc")          # 「沿用舊案」用的工程會各版條文（網頁連線時才讀）
 print(f"{len(uniq)} 份範本、{len(mds)} 份 md → {out}（{out.stat().st_size / 1e6:.1f} MB）")

@@ -232,6 +232,27 @@ def run(src, dst):
     return out
 
 
+def export_pcc(out):
+    """給網頁「沿用舊案」用：每種工程會範本的最新版原檔、各版條文、舊條文與修正對照表。
+    網頁在使用者電腦上用這些資料把舊案的範本換成最新版（舊案檔案不會上傳）。"""
+    out.mkdir(parents=True, exist_ok=True)
+    index = []
+    for _, _, eid, title in MAP:
+        vs = versions(eid)
+        latest = next(iter(vs))
+        paras = lambda f: [merge3.ptext(x) for x in merge3.body_paras(Document(str(fetch(f))))]
+        chg = pcc.changes_for(eid, SINCE)[1]
+        data = {"eid": eid, "title": title, "latest": latest,
+                "vers": {v: paras(f) for v, f in vs.items()},
+                "stale": sorted(stale_keys(eid, vs, latest)),
+                "chg": [{"v": c["版次"], "舊": c["舊"], "新": c["新"], "表": c["對照表"]} for c in chg]}
+        (out / f"{eid}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        shutil.copy2(fetch(vs[latest]), out / f"{eid}.docx")
+        index.append({"eid": eid, "title": title, "latest": latest})
+    (out / "index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
+    return index
+
+
 if __name__ == "__main__":
     src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "source" / "通用版MD" / "範本庫"
     run(src, ROOT / "build" / "範本庫")

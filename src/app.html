@@ -44,6 +44,13 @@ label.f span{display:block;font-weight:600;margin-bottom:4px}
 label.f small{display:block;color:var(--muted);font-weight:400}
 input[type=text]{width:100%;font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
 input[type=text]:focus{outline:none;border-color:var(--pri)}
+input[type=date],input[type=time]{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+label.f .dt{display:flex;gap:8px;font-weight:400;margin:0}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:34px;text-align:center;color:var(--muted);line-height:2.6}
+.drop.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+table.rep input{border-radius:6px;padding:6px 10px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--pri2);color:var(--pri);margin-left:6px;white-space:nowrap}
+.tag.g{background:#f1f3f6;color:var(--muted)}.tag.w{background:var(--warnbg);color:var(--warn)}
 .bar{display:flex;gap:12px;align-items:center;margin-top:20px}
 .bar .sp{flex:1}
 .btn{font:inherit;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 22px;cursor:pointer}
@@ -85,9 +92,39 @@ mark{background:#fff1a8}
 </header>
 <main>
 <section id="tab-make">
-  <ol class="steps" id="steps"><li>1 選範本</li><li>2 機關資料</li><li>3 本案資料</li><li>4 選文件</li><li>5 下載</li></ol>
+  <ol class="steps" id="steps"></ol>
 
-  <div class="card step" id="s1">
+  <div class="card step" id="s0">
+    <h2>這一案怎麼做？</h2>
+    <p class="lead">兩種都會用工程會最新版的投標須知、契約、聲明書。</p>
+    <div class="sets">
+      <button class="set" id="modeNew"><b>全新案子</b><div>回答問題、填本案資料，用大禮包的範本產出整套文件。</div><div class="s">適合第一次辦這類採購</div></button>
+      <button class="set" id="modeOld"><b>沿用舊案</b><div>放進學校之前辦過的類似案子，換成這次的資料；裡面的工程會範本自動對照最新版。</div><div class="s">適合學校已經有習慣的文件</div></button>
+    </div>
+    <div id="fileWarn"></div>
+  </div>
+
+  <div class="card step hide" id="o1">
+    <h2>放進舊案</h2>
+    <p class="lead">把舊案的資料夾整個拖進下面的框，或按按鈕選資料夾。檔案只在這台電腦處理，不會上傳。</p>
+    <div class="drop" id="drop">把舊案資料夾拖到這裡<br><button class="btn" id="pickDir">選資料夾</button>　<button class="btn" id="pickFiles">選檔案</button></div>
+    <input type="file" id="dirIn" webkitdirectory multiple class="hide"><input type="file" id="filesIn" multiple class="hide">
+    <div id="oldList"></div>
+    <div class="bar"><button class="btn" data-go="s0">上一步</button><span class="sp"></span><button class="btn pri" id="no1" disabled>下一步</button></div>
+  </div>
+
+  <div class="card step hide" id="o2">
+    <h2>這次要換成什麼</h2>
+    <p class="lead">左邊是從舊案找到的資料，不對可以改；右邊填這一案的。沒填的不換。換過的字是藍色。</p>
+    <table class="rep"><tr><th style="width:110px">項目</th><th>舊案寫的</th><th>這次改成</th></tr><tbody id="repRows"></tbody></table>
+    <p><button class="btn" id="addRow">再加一列要換的字</button></p>
+    <h3>舊案的日期</h3>
+    <p class="lead" id="dateLead">填了新日期的會換掉；沒填的日期在學校自己的文件裡會加黃底，提醒你看。</p>
+    <table class="rep"><tr><th>舊案的日期</th><th style="width:90px">出現幾次</th><th>這次改成</th></tr><tbody id="dateRows"></tbody></table>
+    <div class="bar"><button class="btn" data-go="o1">上一步</button><span class="sp"></span><button class="btn pri" id="no2">對照新版並產生文件</button></div>
+  </div>
+
+  <div class="card step hide" id="s1">
     <h2>這一案要用哪一套範本？</h2>
     <p class="lead">回答下面的問題，會幫你挑好；也可以直接在下面點選。</p>
     <div class="q"><div class="t">要買的是什麼？</div><div class="opts" data-q="kind"><button class="opt">工程</button><button class="opt">財物</button><button class="opt">勞務</button></div></div>
@@ -97,7 +134,7 @@ mark{background:#fff1a8}
     <h3>六套範本</h3>
     <div class="sets" id="sets"></div>
     <div id="setNote"></div>
-    <div class="bar"><span class="sp"></span><button class="btn pri" id="n1" disabled>下一步</button></div>
+    <div class="bar"><button class="btn" data-go="s0">上一步</button><span class="sp"></span><button class="btn pri" id="n1" disabled>下一步</button></div>
   </div>
 
   <div class="card step hide" id="s2">
@@ -108,34 +145,55 @@ mark{background:#fff1a8}
       <label class="f"><span>上級機關</span><small>依機關全銜自動帶入，不對可以改</small><input type="text" id="upper"></label>
       <label class="f"><span>縣市政府</span><small>用在申訴、稽核單位（國立學校免填）</small><input type="text" id="cityGov"></label>
       <label class="f full"><span>機關地址</span><input type="text" id="addr"></label>
+      <label class="f"><span>承辦人</span><input type="text" id="person" placeholder="例：王小明"></label>
+      <label class="f"><span>承辦人電話</span><input type="text" id="tel" placeholder="例：07-1234567#123"></label>
     </div>
-    <div class="bar"><button class="btn" data-go="1">上一步</button><span class="sp"></span><button class="btn pri" id="n2">下一步</button></div>
+    <h3>押標金、保證金帳戶</h3>
+    <div class="grid">
+      <label class="f"><span>銀行、分行</span><input type="text" id="bank" placeholder="例：臺灣銀行○○分行"></label>
+      <label class="f"><span>帳號</span><input type="text" id="acct"></label>
+      <label class="f full"><span>戶名</span><input type="text" id="acctName" placeholder="例：○○市立○○國民中學代收代辦專戶"></label>
+    </div>
+    <div class="bar"><button class="btn" data-go="s1">上一步</button><span class="sp"></span><button class="btn pri" id="n2">下一步</button></div>
   </div>
 
   <div class="card step hide" id="s3">
     <h2>本案資料</h2>
-    <p class="lead">填好的會自動換進每一份文件，改過的字是藍色。沒有填、或範本裡阿標看不懂的空格，會留 ○ 並加黃底，下載後再自己補。</p>
+    <p class="lead">填好的會自動換進每一份文件，改過的字是藍色。沒有填、或網頁判斷不出來的空格，會留 ○ 並加黃底，下載後再自己補。</p>
     <div class="grid">
       <label class="f full"><span>案名</span><input type="text" id="name" placeholder="例：116學年度六年級畢業旅行"></label>
       <label class="f"><span>案號</span><input type="text" id="no" placeholder="例：116-001"></label>
       <label class="f"><span>預算金額（元）</span><input type="text" id="budget" inputmode="numeric" placeholder="例：1,200,000"></label>
     </div>
     <div id="amtMsg"></div>
-    <div class="bar"><button class="btn" data-go="2">上一步</button><span class="sp"></span><button class="btn pri" id="n3">下一步</button></div>
+    <h3>時程</h3>
+    <p class="lead">不知道的先空著，文件裡會留黃底讓你之後補。</p>
+    <div class="grid">
+      <label class="f"><span>上網公告日期</span><input type="date" id="dPub"></label>
+      <span></span>
+      <label class="f"><span>截止收件</span><span class="dt"><input type="date" id="dDue"><input type="time" id="tDue"></span></label>
+      <label class="f"><span>開標</span><span class="dt"><input type="date" id="dOpen"><input type="time" id="tOpen"></span></label>
+      <label class="f"><span id="evalLabel">評審會議</span><span class="dt"><input type="date" id="dEval"><input type="time" id="tEval"></span></label>
+    </div>
+    <h3>決標後才知道的（可以先空著）</h3>
+    <div class="grid">
+      <label class="f full"><span>得標廠商</span><input type="text" id="winner" placeholder="例：○○旅行社有限公司"></label>
+    </div>
+    <div class="bar"><button class="btn" data-go="s2">上一步</button><span class="sp"></span><button class="btn pri" id="n3">下一步</button></div>
   </div>
 
   <div class="card step hide" id="s4">
     <h2>要做哪些文件？</h2>
     <p class="lead">先全部勾好了。這次用不到的階段可以取消，之後要用再回來做。</p>
     <div id="fileList"></div>
-    <div class="bar"><button class="btn" data-go="3">上一步</button><span class="sp"></span><span id="selCount" style="color:var(--muted)"></span><button class="btn pri" id="n4">產生文件</button></div>
+    <div class="bar"><button class="btn" data-go="s3">上一步</button><span class="sp"></span><span id="selCount" style="color:var(--muted)"></span><button class="btn pri" id="n4">產生文件</button></div>
   </div>
 
   <div class="card step hide" id="s5">
     <h2 id="doneTitle">產生中…</h2>
     <div class="prog"><i id="progBar"></i></div>
     <div id="result"></div>
-    <div class="bar"><button class="btn" data-go="4">上一步</button><span class="sp"></span><button class="btn" id="again">做下一案</button><button class="btn pri" id="dl" disabled>再下載一次</button></div>
+    <div class="bar"><button class="btn" id="back5">上一步</button><span class="sp"></span><button class="btn" id="again">做下一案</button><button class="btn pri" id="dl" disabled>再下載一次</button></div>
   </div>
 </section>
 
@@ -149,7 +207,7 @@ mark{background:#fff1a8}
 <section id="tab-about" class="hide">
   <div class="card md" id="aboutView"></div>
 </section>
-<p class="foot">大禮包線上版　·　不用安裝、不用 AI、不用連網　·　資料只留在你的電腦</p>
+<p class="foot">大禮包線上版　·　不用安裝、不用 AI　·　資料只留在你的電腦</p>
 </main>
 
 <div id="loading" style="position:fixed;inset:0;background:rgba(244,246,249,.92);display:flex;align-items:center;justify-content:center;z-index:20;font-size:18px;color:#1f4e8c">網頁載入中，範本比較多，第一次打開約需 10 秒…</div>
@@ -170,7 +228,8 @@ const SETS = {
   F: {t: "未達公告・財物含安裝（評審）", s: "設備器材，含安裝但施作比重低"},
 };
 const ANS = {};
-const st = {set: null, step: 1, out: null, outName: ""};
+const st = {set: null, step: "s0", mode: "new", out: null, outName: ""};
+const OLD = {files: []};
 
 function pick() {
   const k = ANS.kind, a = ANS.amt, x = ANS.x;
@@ -218,22 +277,35 @@ $$(".opts").forEach(g => g.querySelectorAll(".opt").forEach(b => b.onclick = () 
 }));
 
 /* ---------- 步驟切換 ---------- */
-function go(n) {
-  st.step = n;
-  $$(".step").forEach((s, i) => s.classList.toggle("hide", i !== n - 1));
-  $$("#steps li").forEach((l, i) => { l.className = i === n - 1 ? "on" : i < n - 1 ? "done" : ""; });
+const FLOW = {
+  new: [["s1", "選範本"], ["s2", "機關資料"], ["s3", "本案資料"], ["s4", "選文件"], ["s5", "下載"]],
+  old: [["o1", "放舊案"], ["o2", "這次要換的資料"], ["s5", "對照新版、下載"]],
+};
+function go(id) {
+  st.step = id;
+  $$(".step").forEach(s => s.classList.toggle("hide", s.id !== id));
+  const fl = id === "s0" ? [] : FLOW[st.mode], at = fl.findIndex(x => x[0] === id);
+  $("#steps").innerHTML = fl.map(([, t], i) => `<li class="${i === at ? "on" : i < at ? "done" : ""}">${i + 1} ${t}</li>`).join("");
   window.scrollTo(0, 0);
 }
-$$("[data-go]").forEach(b => b.onclick = () => go(+b.dataset.go));
-$("#n1").onclick = () => go(2);
-$("#n2").onclick = () => { saveOrg(); go(3); };
-$("#n3").onclick = () => { buildList(); go(4); };
+$$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+$("#modeNew").onclick = () => { st.mode = "new"; go("s1"); };
+$("#modeOld").onclick = () => { st.mode = "old"; go("o1"); };
+if (location.protocol === "file:") $("#fileWarn").innerHTML = `<div class="msg warn">「沿用舊案」要從網址打開才能對照工程會最新版：https://amanda04-hub.github.io/dalibao-online/</div>`;
+$("#n1").onclick = () => go("s2");
+$("#n2").onclick = () => { saveOrg(); evalLabel(); go("s3"); };
+$("#n3").onclick = () => { buildList(); go("s4"); };
 $("#n4").onclick = generate;
-$("#again").onclick = () => { ["name", "no", "budget"].forEach(id => $("#" + id).value = ""); $("#amtMsg").innerHTML = ""; go(1); };
+$("#back5").onclick = () => go(st.mode === "old" ? "o2" : "s4");
+$("#again").onclick = () => {
+  ["name", "no", "budget", "dPub", "dDue", "tDue", "dOpen", "tOpen", "dEval", "tEval", "winner"].forEach(id => $("#" + id).value = "");
+  $("#amtMsg").innerHTML = ""; OLD.files = []; $("#oldList").innerHTML = ""; $("#no1").disabled = true; go("s0");
+};
 $("#dl").onclick = () => download();
+function evalLabel() { $("#evalLabel").textContent = "CD".includes(st.set) ? "審查會議" : st.set === "B" ? "評選會議" : "評審會議"; }
 
 /* ---------- 機關資料（存在本機瀏覽器） ---------- */
-const ORG = ["school", "upper", "cityGov", "addr"];
+const ORG = ["school", "upper", "cityGov", "addr", "person", "tel", "bank", "acct", "acctName"];
 try { const o = JSON.parse(localStorage.getItem("dlb-org") || "{}"); ORG.forEach(k => { if (o[k]) $("#" + k).value = o[k]; }); } catch (e) {}
 function saveOrg() { const o = {}; ORG.forEach(k => o[k] = $("#" + k).value.trim()); try { localStorage.setItem("dlb-org", JSON.stringify(o)); } catch (e) {} }
 let upperTouched = !!$("#upper").value, cityTouched = !!$("#cityGov").value;
@@ -289,10 +361,69 @@ const RULES = [
   ["no", `「((?:FH\\s*)?${O}-${O})，`],
   ["cityGov", `(${O}市政府)(?=採購申訴|採購稽核)`],
   ["budget", `預算金額[^○〇]{0,200}?([○〇][○〇萬,，]*元)`],
+  ["tel", `承辦單位\\s*電話[：:]\\s*(0?[○〇][○〇\\-]*(?:#[○〇]+)?)`],
+  ["tel", `聯絡人及電話[：:][^○〇]{0,8}?(0?[○〇][○〇\\-]*(?:#[○〇]+)?)`],
+  ["person", `(謝O頴)`],
+  ["person", `記錄[：:]\\s*([○〇]{2,4})`],
+  ["bank", `金融機構帳號[：:]\\s*([○〇]+銀行[○〇]+分行)`],
+  ["acct", `帳號[：:]\\s*([○〇]+(?:-[○〇]+)?)(?=，?\\s*戶名)`],
+  ["acctName", `戶名[：:]\\s*([^。；]*?[○〇][^。；]*?專戶)`],
+  ["winner", `得標廠商[：:]\\s*(${O}有限公司)`],
 ].map(([f, r]) => ({f, re: new RegExp(r, "gd")}));
 
-function edits(text, V) {
+/* ---------- 日期：○年○月○日（星期○）上午○時 → 依前後文判斷是哪一個日期 ---------- */
+const WD = "日一二三四五六";
+const DATE_TAIL = "(\\s*[（(【][^）)】]{1,3}[）)】])?(\\s*(?:上午|下午|中午)?\\s*\\d{1,2}\\s*(?:時(?:\\s*\\d{1,2}\\s*分)?|[:：]\\s*\\d{2}))?";
+const BLANK_DATE = new RegExp(`[○〇]+年[○〇]+月[○〇]+日${DATE_TAIL}`, "g");
+const DKEY = [["dDue", /截止|截標|送達|收件|投標文件須於/], ["dOpen", /開標/], ["dEval", /評審|評選|審查會|審查委員會|簡報/], ["dPub", /公告|上網/]];
+function dateKind(text, s, e, file) {
+  const left = text.slice(Math.max(0, s - 25), s).replace(/\s/g, ""), right = text.slice(e, e + 20).replace(/\s/g, "");
+  if (/^.{0,10}(字第|號|函|簽呈|簽准|奉核)/.test(right)) return "";
+  if (/^[~～至到-]/.test(right) || /[~～至到-]$/.test(left) || /期間$/.test(left)) return "";   // 期間的起訖：不是單一天，留給人填
+  let best = "", at = -1;
+  for (const [k, re] of DKEY) { const m = [...left.matchAll(new RegExp(re, "g"))].pop(); if (m && m.index + m[0].length > at) { at = m.index + m[0].length; best = k; } }
+  if (best) return best;
+  at = 99;
+  for (const [k, re] of DKEY) { const m = right.match(re); if (m && m.index < at) { at = m.index; best = k; } }
+  if (best) return best;
+  if (/時間|日期/.test(text.slice(Math.max(0, s - 8), s)) && file) {
+    if (/評審|評選|審查/.test(file)) return "dEval";
+    if (/開標|資格標/.test(file)) return "dOpen";
+  }
+  return "";
+}
+/* 換日期：保留原本的寫法（星期幾的括號、上午下午），換成新的日期與時間 */
+function fmtDate(orig, wk, tm, d, t) {
+  const [Y, M, D] = d.split("-").map(Number);
+  let s = `${Y - 1911}年${M}月${D}日`;
+  if (wk) {
+    const w = WD[new Date(Y, M - 1, D).getDay()];
+    s += wk.replace(/^(\s*[（(【])(星期|週|禮拜)?[^）)】]*/, (x, a, b) => a + (b || "") + w);
+  }
+  if (tm) {
+    if (!t) s += tm;
+    else {
+      let [h, mi] = t.split(":").map(Number);
+      const ap = /上午|下午|中午/.test(tm);
+      const pre = ap ? (h < 12 ? "上午" : h === 12 ? "中午" : "下午") : "";
+      const hh = ap && h > 12 ? h - 12 : h;
+      s += (tm.match(/^\s*/)[0]) + (/[:：]/.test(tm) ? `${pre}${hh}:${String(mi).padStart(2, "0")}` : `${pre}${hh}時${mi ? mi + "分" : ""}`);
+    }
+  }
+  return s;
+}
+
+function edits(text, V, ctx = {}) {
   const out = [];
+  const add = (s, e, v, k) => { if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k}); };
+  if (/[○〇]年/.test(text)) {
+    BLANK_DATE.lastIndex = 0;
+    for (const m of text.matchAll(BLANK_DATE)) {
+      const s = m.index, e = s + m[0].length, kind = dateKind(text, s, e, ctx.file);
+      const d = kind && V[kind];
+      if (d) add(s, e, fmtDate(m[0], m[1], m[2], d, V[kind.replace("d", "t")] || ""), "fill");
+    }
+  }
   for (const r of RULES) {
     const v = V[r.f];
     if (!v) continue;
@@ -300,20 +431,38 @@ function edits(text, V) {
     let m;
     while ((m = r.re.exec(text))) {
       const [s, e] = m.indices[1];
-      if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k: "fill"});
+      add(s, e, v, "fill");
       if (m[0].length === 0) r.re.lastIndex++;
     }
   }
   const re = /[○〇]+/g;
   let m;
-  while ((m = re.exec(text))) {
-    const s = m.index, e = s + m[0].length;
-    if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, k: "mark"});
+  while ((m = re.exec(text))) add(m.index, m.index + m[0].length, null, "mark");
+  return out.sort((a, b) => b.s - a.s);
+}
+
+/* ---------- 沿用舊案：舊案的字換成這次的（藍字）；學校文件裡沒換到的舊日期黃底 ---------- */
+const OLD_DATE = new RegExp(`(\\d{2,3})\\s*年\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*日${DATE_TAIL}`, "g");
+function oldEdits(text, R, ctx = {}) {
+  const out = [];
+  const add = (s, e, v, k) => { if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k}); };
+  if (/\d\s*年/.test(text)) {
+    for (const m of text.matchAll(OLD_DATE)) {
+      const s = m.index, e = s + m[0].length;
+      if (/^.{0,10}(字第|號)/.test(text.slice(e, e + 14).replace(/\s/g, ""))) continue;       // 公文字號、函的日期：不動
+      const key = `${+m[1]}-${+m[2]}-${+m[3]}`, to = R.dates[key];
+      if (to) add(s, e, fmtDate(m[0], m[4], m[5], to, ""), "fill");
+      else if (ctx.markDates) add(s, s + m[0].length - (m[5] || "").length, null, "mark");
+    }
+  }
+  for (const r of R.pairs) {
+    r.re.lastIndex = 0;
+    for (const m of text.matchAll(r.re)) add(m.index, m.index + m[0].length, r.v, "fill");
   }
   return out.sort((a, b) => b.s - a.s);
 }
-function applyStr(text, V) {
-  const es = edits(text, V);
+function applyStr(text, fn) {
+  const es = fn(text);
   let f = 0, k = 0;
   for (const x of es) { if (x.k === "fill") { text = text.slice(0, x.s) + x.v + text.slice(x.e); f++; } else k++; }
   return {text, f, k};
@@ -361,10 +510,10 @@ function splitAt(p, pos) {
   }
   return true;
 }
-function doPara(p, V, cnt) {
+function doPara(p, fn, cnt) {
   const text = segs(p).map(g => g.t.textContent).join("");
-  if (!/[○〇]/.test(text)) return;
-  for (const x of edits(text, V)) {
+  if (!text) return;
+  for (const x of fn(text)) {
     const clean = splitAt(p, x.e) && splitAt(p, x.s);
     const inside = segs(p).filter(g => g.s < x.e && x.s < g.e);
     if (!inside.length) continue;
@@ -384,25 +533,25 @@ function doPara(p, V, cnt) {
 }
 function xmlDoc(s) { return new DOMParser().parseFromString(s, "application/xml"); }
 function xmlStr(doc, orig) { const decl = (orig.match(/^<\?xml[^>]*\?>/) || [""])[0]; return decl + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>/, ""); }
-function doWordXml(s, V, cnt) {
+function doWordXml(s, fn, cnt) {
   const doc = xmlDoc(s);
   if (doc.getElementsByTagName("parsererror").length) return s;
-  [...doc.getElementsByTagNameNS(W, "p")].forEach(p => doPara(p, V, cnt));
+  [...doc.getElementsByTagNameNS(W, "p")].forEach(p => doPara(p, fn, cnt));
   return xmlStr(doc, s);
 }
-function doSheetStrings(s, V, cnt) {
+function doSheetStrings(s, fn, cnt) {
   const doc = xmlDoc(s);
   if (doc.getElementsByTagName("parsererror").length) return s;
   for (const si of [...doc.getElementsByTagName("si"), ...doc.getElementsByTagName("is")]) {
     const ts = [...si.getElementsByTagName("t")];
     const text = ts.map(t => t.textContent).join("");
-    if (!/[○〇]/.test(text)) continue;
-    const r = applyStr(text, V);
+    if (!text) continue;
+    const r = applyStr(text, fn);
     cnt.f += r.f; cnt.k += r.k;
     if (r.f) { ts[0].textContent = r.text; ts[0].setAttribute("xml:space", "preserve"); ts.slice(1).forEach(t => t.textContent = ""); }
   }
   for (const tag of ["oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"])
-    for (const h of [...doc.getElementsByTagName(tag)]) { const r = applyStr(h.textContent, V); cnt.f += r.f; cnt.k += r.k; h.textContent = r.text; }
+    for (const h of [...doc.getElementsByTagName(tag)]) { const r = applyStr(h.textContent, fn); cnt.f += r.f; cnt.k += r.k; if (r.f) h.textContent = r.text; }
   return xmlStr(doc, s);
 }
 
@@ -450,28 +599,31 @@ async function zip(entries) {
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 
 /* ---------- 產生一份文件 ---------- */
-async function fillFile(f, V) {
-  const ents = unzip(b64(f.b)), cnt = {f: 0, k: 0}, out = [];
+/* bytes＝docx／xlsx 原檔；fn(段落文字) → 要換的地方；need(整個 xml) → 這個 xml 要不要處理（省時間） */
+async function fillBytes(bytes, fn, need) {
+  const ents = unzip(bytes), cnt = {f: 0, k: 0}, out = [];
   const dec = new TextDecoder(), enc = new TextEncoder();
   for (const en of ents) {
     const word = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(en.name);
     const xl = /^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(en.name);
     if (word || xl) {
       const s = dec.decode(await readEntry(en));
-      if (/[○〇]/.test(s)) { out.push({name: en.name, data: enc.encode(word ? doWordXml(s, V, cnt) : doSheetStrings(s, V, cnt))}); continue; }
+      if (need(s)) { out.push({name: en.name, data: enc.encode(word ? doWordXml(s, fn, cnt) : doSheetStrings(s, fn, cnt))}); continue; }
     }
     out.push({name: en.name, method: en.method, crc: en.crc, usize: en.usize, raw: en.raw});
   }
   return {blob: await zip(out), cnt};
 }
+const fillFile = (f, V) => fillBytes(b64(f.b), t => edits(t, V, {file: f.name}), s => /[○〇]|謝O頴/.test(s));
 
 async function generate() {
-  go(5);
+  go("s5");
   $("#dl").disabled = true; $("#doneTitle").textContent = "產生中…"; $("#result").innerHTML = "";
   const V = {};
   ORG.forEach(k => V[k] = $("#" + k).value.trim());
   V.name = $("#name").value.trim(); V.no = $("#no").value.trim();
   const n = num($("#budget").value); V.budget = n ? n.toLocaleString("en-US") + "元" : "";
+  ["dPub", "dDue", "tDue", "dOpen", "tOpen", "dEval", "tEval", "winner"].forEach(k => V[k] = $("#" + k).value.trim());
   const sel = $$("#fileList [data-i]:checked").map(c => TPL[+c.dataset.i]);
   const root = (V.name || "新案").replace(/[\\/:*?"<>|]/g, "_");
   const ents = [], rows = [];
@@ -504,13 +656,14 @@ async function generate() {
 }
 const fmtV = v => v && v.length === 7 ? `${v.slice(0, 3)}.${+v.slice(3, 5)}.${+v.slice(5)}` : (v || "");
 const fmtD = d => { const [y, m, dd] = (d || "").split("-"); return y ? `${y - 1911}.${+m}.${+dd}` : ""; };
-function verNote(f) {
-  const v = f.ver; if (!v) return "";
-  const L = fmtV(v.最新版);
+const verNote = f => recNote(f.ver);
+function recNote(v) {
+  if (!v) return "";
+  const L = fmtV(v.最新版), n = Array.isArray(v.要人看) ? v.要人看.length : v.要人看;
   if (v.狀態 === "最新") return `工程會 ${L} 版（最新）`;
-  if (v.狀態 === "已換成新版") return `已換成工程會 ${L} 版` + (v.工程會大幅修正 ? "，工程會大幅修正，請整份看過" : "，修正處藍字黃底") + (v.要人看 ? `；有 ${v.要人看} 處原本的勾選要重新確認` : "");
+  if (v.狀態 === "已換成新版") return `已換成工程會 ${L} 版` + (v.工程會大幅修正 ? "，工程會大幅修正，請整份看過" : "，修正處藍字黃底") + (n ? `；有 ${n} 處要人看` : "");
   if (v.狀態 === "整份換成新版") return `已換成工程會 ${L} 版`;
-  if (v.狀態 === "改用工程會最新版，勾選已搬過來") return `已換成工程會 ${L} 版（工程會大幅修正，請整份看過），原本的勾選已搬過來` + (v.要人看 ? `；有 ${v.要人看} 處新版找不到對應，要自己勾` : "");
+  if (v.狀態 === "改用工程會最新版，勾選已搬過來") return `已換成工程會 ${L} 版（工程會大幅修正，請整份看過），原本的勾選已搬過來` + (n ? `；有 ${n} 處新版找不到對應，要自己勾` : "");
   return v.狀態;
 }
 function download() {
@@ -520,6 +673,170 @@ function download() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+
+/* ---------- 沿用舊案：放進舊案 ---------- */
+const ext = p => (p.match(/\.[^./]+$/) || [""])[0].toLowerCase();
+function kindOf(path) {
+  const e = ext(path), name = path.split("/").pop();
+  if (e === ".docx") return guessEids(name).length ? "pcc" : "word";
+  if (e === ".xlsx") return "excel";
+  if ([".doc", ".xls", ".odt", ".ods"].includes(e)) return "oldfmt";
+  return "other";
+}
+const KIND = {pcc: ["工程會範本", ""], word: ["換資料", "g"], excel: ["換資料", "g"], oldfmt: ["舊格式，不會換", "w"], other: ["原樣放回", "g"]};
+function addFiles(list) {
+  const have = new Set(OLD.files.map(x => x.path));
+  for (const {f, path} of list) {
+    const name = path.split("/").pop();
+    if (/^~\$|^\.|^(desktop\.ini|thumbs\.db)$/i.test(name) || have.has(path)) continue;
+    OLD.files.push({f, path, kind: kindOf(path)});
+  }
+  OLD.files.sort((a, b) => a.path.localeCompare(b.path, "zh-Hant"));
+  const c = k => OLD.files.filter(x => x.kind === k).length;
+  const old = c("oldfmt");
+  $("#oldList").innerHTML = OLD.files.length ? `<div class="msg ok">共 ${OLD.files.length} 個檔案：工程會範本 ${c("pcc")} 份會對照最新版，其他 Word／Excel ${c("word") + c("excel")} 份會換成這次的資料。</div>`
+    + (old ? `<div class="msg warn">有 ${old} 份是舊格式（.doc、.xls），網頁沒辦法改，會原樣放回。要換資料的話，請先用 Word／Excel 開啟，另存成 .docx／.xlsx 再放進來。</div>` : "")
+    + `<table><tr><th>檔案</th><th style="width:160px">處理方式</th></tr>${OLD.files.map(x => `<tr><td>${esc(x.path)}</td><td><span class="tag ${KIND[x.kind][1]}">${KIND[x.kind][0]}</span></td></tr>`).join("")}</table>` : "";
+  $("#no1").disabled = !OLD.files.length;
+}
+async function walk(entry, pre, out) {
+  if (entry.isFile) out.push({f: await new Promise((ok, no) => entry.file(ok, no)), path: pre + entry.name});
+  else if (entry.isDirectory) {
+    const r = entry.createReader();
+    let batch;
+    do { batch = await new Promise((ok, no) => r.readEntries(ok, no)); for (const x of batch) await walk(x, pre + entry.name + "/", out); } while (batch.length);
+  }
+}
+$("#pickDir").onclick = () => $("#dirIn").click();
+$("#pickFiles").onclick = () => $("#filesIn").click();
+$("#dirIn").onchange = e => { addFiles([...e.target.files].map(f => ({f, path: f.webkitRelativePath || f.name}))); e.target.value = ""; };
+$("#filesIn").onchange = e => { addFiles([...e.target.files].map(f => ({f, path: f.name}))); e.target.value = ""; };
+const drop = $("#drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("on"); };
+drop.ondragleave = () => drop.classList.remove("on");
+drop.ondrop = async e => {
+  e.preventDefault(); drop.classList.remove("on");
+  const ents = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), out = [];
+  for (const en of ents) await walk(en, "", out);
+  addFiles(out);
+};
+
+/* ---------- 沿用舊案：找出舊案的案名、案號、金額、日期 ---------- */
+async function textsOf(x) {
+  if (x.texts) return x.texts;
+  x.bytes = x.bytes || new Uint8Array(await x.f.arrayBuffer());
+  const out = [];
+  try {
+    for (const en of unzip(x.bytes)) {
+      if (!/^word\/document\.xml$|^xl\/sharedStrings\.xml$/.test(en.name)) continue;
+      const doc = xmlDoc(new TextDecoder().decode(await readEntry(en)));
+      if (en.name.startsWith("word")) out.push(...[...doc.getElementsByTagNameNS(W, "p")].map(p => segs(p).map(g => g.t.textContent).join("")));
+      else out.push(...[...doc.getElementsByTagName("si")].map(si => si.textContent));
+    }
+  } catch (e) {}
+  return (x.texts = out.filter(Boolean));
+}
+$("#no1").onclick = async () => {
+  const b = $("#no1"); b.disabled = true; b.textContent = "讀取舊案中…";
+  const C = {name: new Map(), no: new Map(), budget: new Map()}, dates = new Map();
+  const inc = (m, k, n = 1) => { if (k) m.set(k, (m.get(k) || 0) + n); };
+  for (const x of OLD.files.filter(x => ["pcc", "word", "excel"].includes(x.kind))) {
+    for (const t of await textsOf(x)) {
+      for (const m of t.matchAll(/(?:案\s*名|採購標的名稱|標的名稱|標案名稱|招標案件名稱|採購案名稱|採購名稱)\s*[:：︰]\s*[「『“"]?\s*([^「」『』“”"\s，。；：:（(]{3,60}?)\s*(?=[」』”"]|採購案|（|\(|，|。|；|\s|$)/g)) inc(C.name, m[1], 2);
+      for (const m of t.matchAll(/本(?:校|機關)「([^」]{3,60}?)」/g)) inc(C.name, m[1].replace(/(勞務|財物|工程)?採購案?$/, ""));
+      for (const m of t.matchAll(/(?:案\s*號|標案編號|採購案號)\s*[:：︰]?\s*([A-Za-z]{0,4}\s?[0-9][A-Za-z0-9\-－_]{2,30})/g)) inc(C.no, m[1].trim());
+      for (const m of t.matchAll(/預算金額[^0-9○〇]{0,40}?([0-9][0-9,，]{3,})\s*元/g)) inc(C.budget, m[1]);
+      for (const m of t.matchAll(OLD_DATE)) {
+        const e = m.index + m[0].length;
+        if (/^.{0,10}(字第|號)/.test(t.slice(e, e + 14).replace(/\s/g, "")) || +m[1] < 100 || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) continue;
+        inc(dates, `${+m[1]}-${+m[2]}-${+m[3]}`);
+      }
+    }
+  }
+  const top = m => ([...m.entries()].sort((a, b) => b[1] - a[1])[0] || [""])[0];
+  const rows = [["案名", top(C.name)], ["案號", top(C.no)], ["預算金額", top(C.budget)], ["其他", ""]];
+  $("#repRows").innerHTML = rows.map(([l, v]) => repRow(l, v)).join("");
+  const ds = [...dates.entries()].sort((a, b) => { const p = s => s.split("-").map(Number); const [x, y] = [p(a[0]), p(b[0])]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  $("#dateRows").innerHTML = ds.length ? ds.map(([k, n]) => { const [y, mo, d] = k.split("-"); return `<tr><td>${y}年${mo}月${d}日</td><td class="n">${n}</td><td><input type="date" data-od="${k}"></td></tr>`; }).join("")
+    : `<tr><td colspan="3" style="color:var(--muted)">舊案裡沒有找到日期</td></tr>`;
+  b.textContent = "下一步";
+  b.disabled = false;
+  go("o2");
+};
+const repRow = (l, v) => `<tr><td>${esc(l)}</td><td><input type="text" class="ro" value="${esc(v)}"></td><td><input type="text" class="rn" placeholder="${l === "預算金額" ? "例：1,200,000" : ""}"></td></tr>`;
+$("#addRow").onclick = () => $("#repRows").insertAdjacentHTML("beforeend", repRow("其他", ""));
+
+/* ---------- 沿用舊案：對照工程會最新版、換資料、打包 ---------- */
+$("#no2").onclick = async () => {
+  go("s5");
+  $("#dl").disabled = true; $("#doneTitle").textContent = "對照工程會最新版中…"; $("#result").innerHTML = "";
+  const pairs = [];
+  $$("#repRows tr").forEach(tr => {
+    const o = tr.querySelector(".ro").value.trim();
+    let n = tr.querySelector(".rn").value.trim();
+    if (!o || !n || o === n) return;
+    if (tr.cells[0].textContent === "預算金額" && /^[\d,，]+$/.test(n)) n = /[,，]/.test(o) ? num(n).toLocaleString("en-US") : String(num(n));
+    pairs.push({o, n});
+  });
+  pairs.sort((a, b) => b.o.length - a.o.length);
+  const R = {pairs: pairs.map(p => ({re: new RegExp(reEsc(p.o), "g"), v: p.n})), dates: {}};
+  $$("#dateRows [data-od]").forEach(i => { if (i.value) R.dates[i.dataset.od] = i.value; });
+  const need = s => R.pairs.some(p => { p.re.lastIndex = 0; return p.re.test(s); }) || /\d\s*年/.test(s);
+  const newName = (pairs.find(p => p.o === $("#repRows .ro").value.trim()) || {}).n;
+  const root = (newName || "沿用舊案").replace(/[\\/:*?"<>|]/g, "_");
+  const tops = new Set(OLD.files.map(x => x.path.includes("/") ? x.path.split("/")[0] : ""));
+  const strip = tops.size === 1 && !tops.has("");
+  const ents = [], rows = [];
+  for (let i = 0; i < OLD.files.length; i++) {
+    const x = OLD.files[i];
+    $("#progBar").style.width = Math.round(i / OLD.files.length * 100) + "%";
+    $("#doneTitle").textContent = `處理中（${i + 1}／${OLD.files.length}）：${x.path.split("/").pop()}`;
+    const rel = strip ? x.path.split("/").slice(1).join("/") : x.path, path = `${root}/${rel}`;
+    const row = {path: rel, kind: x.kind, cnt: {f: 0, k: 0}};
+    x.bytes = x.bytes || new Uint8Array(await x.f.arrayBuffer());
+    let data = x.bytes;
+    try {
+      let pcc = false;
+      if (x.kind === "pcc") {
+        try {
+          const r = await updatePccDoc(x.path.split("/").pop(), data);
+          if (r) { data = r.data; row.rec = r.rec; pcc = true; } else row.kind = "word";
+        } catch (e) { row.pccErr = "沒對照到工程會新版（要連上網路，從網址打開）"; }
+      }
+      if (["pcc", "word", "excel"].includes(x.kind)) {
+        const {blob, cnt} = await fillBytes(data, t => oldEdits(t, R, {markDates: !pcc}), need);
+        data = new Uint8Array(await blob.arrayBuffer());
+        row.cnt = cnt;
+      }
+    } catch (e) { row.err = String(e); data = x.bytes; }
+    ents.push({name: path, data});
+    rows.push(row);
+  }
+  const pccRows = rows.filter(r => r.rec);
+  const lines = ["大禮包線上版　沿用舊案　產出說明", "",
+    "換掉的資料：", ...(pairs.length ? pairs.map(p => `　${p.o} → ${p.n}`) : ["　（沒有）"]),
+    ...Object.entries(R.dates).map(([k, v]) => { const [y, m, d] = k.split("-"); return `　${y}年${m}月${d}日 → ${fmtDate("", "", "", v, "")}`; }), "",
+    "藍字＝換成這次資料的地方；學校文件裡黃底的日期＝舊案的日期，沒有換，要自己看。", "金額、人名、廠商等沒有列在上面的，舊案寫什麼就還是什麼，請逐份看過。", "",
+    `工程會範本（對照 ${fmtD(CHECKED)} 查核的最新版）：`, "藍字黃底＝工程會新版修正的地方。",
+    ...(pccRows.length ? pccRows.flatMap(r => [`　${r.path}：${recNote(r.rec)}`, ...(r.rec.要人看 || []).map(m => `　　・${m.情形}：${(m.新版 || m.舊案 || "").slice(0, 60)}…`)]) : ["　（舊案裡沒有找到投標須知、契約、聲明書）"]),
+    ...rows.filter(r => r.pccErr).map(r => `　${r.path}：${r.pccErr}`), "",
+    "每份文件：", ...rows.map(r => `　${r.path}　${r.err ? "（處理失敗，原檔放回）" : r.kind === "oldfmt" ? "（舊格式，原樣放回）" : r.kind === "other" ? "（原樣放回）" : `換了 ${r.cnt.f} 處` + (r.cnt.k ? `，舊日期黃底 ${r.cnt.k} 處` : "")}`), "",
+    "定稿前一定要自己檢查：", ...CHECK.map((c, i) => `　${i + 1}. ${c}`)];
+  ents.push({name: `${root}/請先看我.txt`, data: new TextEncoder().encode("﻿" + lines.join("\r\n"))});
+  $("#progBar").style.width = "100%";
+  st.out = await zip(ents); st.outName = `${root}.zip`;
+  download();
+  const fills = rows.reduce((a, r) => a + r.cnt.f, 0), marks = rows.reduce((a, r) => a + r.cnt.k, 0);
+  $("#doneTitle").textContent = "做好了，已經下載";
+  $("#dl").disabled = false;
+  const st2 = r => r.err ? "處理失敗，原檔放回" : r.pccErr ? r.pccErr : r.rec ? recNote(r.rec) : KIND[r.kind][0] === "換資料" ? "" : KIND[r.kind][0];
+  $("#result").innerHTML = `<div class="msg ok">共 ${rows.length} 個檔案，換了 ${fills} 處（藍字）`
+    + (marks ? `，還有 ${marks} 個舊日期沒換（黃底）` : "") + `。工程會範本 ${pccRows.length} 份已對照最新版。下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」。</div>`
+    + (rows.some(r => r.pccErr) ? `<div class="msg bad">有 ${rows.filter(r => r.pccErr).length} 份工程會範本沒對照到新版：要連上網路，從網址打開這個網頁。</div>` : "")
+    + `<h3>定稿前一定要自己檢查</h3><ol class="check">${CHECK.map(c => `<li>${esc(c)}</li>`).join("")}</ol>`
+    + `<h3>每份文件</h3><table><tr><th>文件</th><th>換了</th><th>舊日期黃底</th><th>工程會範本</th></tr>${rows.map(r => `<tr><td>${esc(r.path)}</td><td class="n">${r.cnt.f}</td><td class="n">${r.cnt.k}</td><td>${esc(st2(r))}</td></tr>`).join("")}</table>`
+    + (pccRows.some(r => (r.rec.要人看 || []).length) ? `<h3>工程會範本要人看的地方</h3><ul>${pccRows.flatMap(r => (r.rec.要人看 || []).map(m => `<li><b>${esc(r.path.split("/").pop())}</b>：${esc(m.情形)}<br><small>${esc((m.新版 || m.舊案 || "").slice(0, 120))}</small></li>`)).join("")}</ul>` : "");
+};
 const CHECK = [
   "金額級距與決標方式再核一次，這決定整套文件對不對。",
   "案號、案名、金額、日期在公告簽、投標須知、證件審查表、底價表、採購網公告五處完全一致。",
@@ -599,8 +916,9 @@ $("#aboutView").innerHTML = md(`# 大禮包線上版怎麼用
 
 這是把「學校採購承辦知識庫」大禮包做成網頁：**不用安裝、不用 AI、不用訂閱**，打開就能用。
 
-1. **做文件**：回答幾個問題選出 A～F 哪一套範本，填機關和本案資料，按「產生文件」，整套 Word／Excel 會打包下載。
-2. **查規定**：知識庫的內容都在這裡，可以搜尋，例如「押標金」「流標」「底價」。
+1. **做文件／全新案子**：回答幾個問題選出 A～F 哪一套範本，填機關和本案資料（含時程），按「產生文件」，整套 Word／Excel 會打包下載。
+2. **做文件／沿用舊案**：把學校之前辦過的類似案子整個資料夾放進來，填這次要換的案名、案號、金額、日期。舊案裡的投標須知、契約、投標廠商聲明書會自動對照工程會最新版：學校原本的勾選和填寫搬過去，工程會修正的地方標藍字黃底。舊案只在你的電腦處理，不會上傳。
+3. **查規定**：知識庫的內容都在這裡，可以搜尋，例如「押標金」「流標」「底價」。
 
 ## 下載的文件
 
@@ -612,6 +930,7 @@ $("#aboutView").innerHTML = md(`# 大禮包線上版怎麼用
 ## 資料放在哪裡
 
 - 你填的資料**只留在你這台電腦的瀏覽器**，不會上傳到任何地方。
+- 沿用舊案時，網頁只會從本網站讀工程會的公開範本來比對；舊案檔案不會送出去。
 - 機關資料會記住，下次打開自動帶入；換電腦要重填。
 
 ## 工程會範本都是最新版嗎
@@ -635,7 +954,7 @@ $$("header nav button").forEach(b => b.onclick = () => {
   ["make", "kb", "about"].forEach(t => $("#tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
   window.scrollTo(0, 0);
 });
-go(1);
+go("s0");
 $("#loading").remove();
 </script>
 </body>
