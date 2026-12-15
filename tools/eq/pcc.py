@@ -30,10 +30,18 @@ def _dir():
     return p
 
 
-def _get(url, timeout=30):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def _get(url, timeout=30, tries=4):
+    """連不上先等一下再試（網路偶爾斷一下），試了幾次都不行才丟例外。"""
+    import time
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(30 * (i + 1))
 
 
 def page_files(eid, refresh=False):
