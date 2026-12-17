@@ -121,6 +121,9 @@ mark{background:#fff1a8}
     <h3>舊案的日期</h3>
     <p class="lead" id="dateLead">填了新日期的會換掉；沒填的日期在學校自己的文件裡會加黃底，提醒你看。</p>
     <table class="rep"><tr><th>舊案的日期</th><th style="width:90px">出現幾次</th><th>這次改成</th></tr><tbody id="dateRows"></tbody></table>
+    <h3>新資料夾的名稱</h3>
+    <p class="lead">做好的文件會放進這個新資料夾，舊案資料夾不會動。會用上面填的案號、案名自動帶，也可以自己改。</p>
+    <input type="text" id="rootName" placeholder="例：116009（117年勞務工作委外）"><div id="rootMsg"></div>
     <div class="bar"><button class="btn" data-go="o1">上一步</button><span class="sp"></span><button class="btn pri" id="no2">對照新版並產生文件</button></div>
   </div>
 
@@ -193,7 +196,7 @@ mark{background:#fff1a8}
     <h2 id="doneTitle">產生中…</h2>
     <div class="prog"><i id="progBar"></i></div>
     <div id="result"></div>
-    <div class="bar"><button class="btn" id="back5">上一步</button><span class="sp"></span><button class="btn" id="again">做下一案</button><button class="btn pri" id="dl" disabled>再下載一次</button></div>
+    <div class="bar"><button class="btn" id="back5">上一步</button><span class="sp"></span><button class="btn" id="again">做下一案</button><button class="btn pri" id="dl" disabled>再下載一次</button><button class="btn pri hide" id="saveDir">存成新資料夾</button></div>
   </div>
 </section>
 
@@ -302,6 +305,7 @@ $("#again").onclick = () => {
   $("#amtMsg").innerHTML = ""; OLD.files = []; $("#oldList").innerHTML = ""; $("#no1").disabled = true; go("s0");
 };
 $("#dl").onclick = () => download();
+$("#saveDir").onclick = () => saveDir();
 function evalLabel() { $("#evalLabel").textContent = "CD".includes(st.set) ? "審查會議" : st.set === "B" ? "評選會議" : "評審會議"; }
 
 /* ---------- 機關資料（存在本機瀏覽器） ---------- */
@@ -618,6 +622,7 @@ const fillFile = (f, V) => fillBytes(b64(f.b), t => edits(t, V, {file: f.name}),
 
 async function generate() {
   go("s5");
+  doneBtns(false);
   $("#dl").disabled = true; $("#doneTitle").textContent = "產生中…"; $("#result").innerHTML = "";
   const V = {};
   ORG.forEach(k => V[k] = $("#" + k).value.trim());
@@ -674,6 +679,44 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
+/* ---------- 沿用舊案：直接存成新資料夾（Chrome、Edge 才有；沒有就給壓縮檔） ---------- */
+const canDir = () => typeof window.showDirectoryPicker === "function";
+function doneBtns(dir) {
+  $("#saveDir").classList.toggle("hide", !dir);
+  $("#dl").classList.toggle("pri", !dir);
+  $("#dl").textContent = dir ? "下載壓縮檔" : "再下載一次";
+}
+const safeName = s => s.replace(/[\\/:*?"<>|\t\r\n]/g, "_").trim().replace(/[. ]+$/, "");
+async function saveDir() {
+  const b = $("#saveDir"), say = (c, h) => $("#dirMsg").innerHTML = `<div class="msg ${c}">${h}</div>`;
+  let base;
+  try { base = await window.showDirectoryPicker({id: "dalibao", mode: "readwrite", startIn: "desktop"}); }
+  catch (e) { if (e.name !== "AbortError") say("bad", "這個位置不能存，請換一個資料夾，或按「下載壓縮檔」。"); return; }
+  b.disabled = true;
+  try {
+    let name = st.root;                                   // 已經有同名的就加（2），不蓋掉原本的
+    for (let i = 2; ; i++) {
+      try { await base.getDirectoryHandle(name); } catch (e) { if (e.name === "NotFoundError") break; if (e.name !== "TypeMismatchError") throw e; }
+      name = `${st.root}（${i}）`;
+    }
+    const top = await base.getDirectoryHandle(name, {create: true}), bad = [];
+    for (let i = 0; i < st.ents.length; i++) {
+      const parts = st.ents[i].name.split("/").slice(1), file = parts.pop();
+      b.textContent = `存檔中（${i + 1}／${st.ents.length}）`;
+      try {
+        let d = top;
+        for (const x of parts) d = await d.getDirectoryHandle(x, {create: true});
+        const w = await (await d.getFileHandle(file, {create: true})).createWritable();
+        await w.write(st.ents[i].data); await w.close();
+      } catch (e) { bad.push([...parts, file].join("/")); }
+    }
+    $("#doneTitle").textContent = bad.length ? "有檔案沒存進去" : "存好了";
+    say(bad.length ? "warn" : "ok", `已在「${esc(base.name)}」裡建立新資料夾「${esc(name)}」，存了 ${st.ents.length - bad.length} 個檔案。`
+      + (bad.length ? `<br>下面 ${bad.length} 個沒存進去，請按「下載壓縮檔」拿：<br>${bad.map(esc).join("<br>")}` : ""));
+  } catch (e) { say("bad", "沒有存成功，請換一個資料夾，或按「下載壓縮檔」。"); }
+  b.disabled = false; b.textContent = "存成新資料夾";
+}
+
 /* ---------- 沿用舊案：放進舊案 ---------- */
 const ext = p => (p.match(/\.[^./]+$/) || [""])[0].toLowerCase();
 function kindOf(path) {
@@ -693,11 +736,13 @@ function addFiles(list) {
   }
   OLD.files.sort((a, b) => a.path.localeCompare(b.path, "zh-Hant"));
   const c = k => OLD.files.filter(x => x.kind === k).length;
-  const old = c("oldfmt");
-  $("#oldList").innerHTML = OLD.files.length ? `<div class="msg ok">共 ${OLD.files.length} 個檔案：工程會範本 ${c("pcc")} 份會對照最新版，其他 Word／Excel ${c("word") + c("excel")} 份會換成這次的資料。</div>`
+  const old = c("oldfmt"), tops = [...new Set(OLD.files.filter(x => x.path.includes("/")).map(x => x.path.split("/")[0]))];
+  $("#oldList").innerHTML = OLD.files.length ? `<div class="msg ok">共 ${OLD.files.length} 個檔案：工程會範本 ${c("pcc")} 份會對照最新版，其他 Word／Excel ${c("word") + c("excel")} 份會換成這次的資料。　<button class="btn" id="clearOld">清掉重放</button></div>`
+    + (tops.length > 1 ? `<div class="msg warn">你放進了 ${tops.length} 個資料夾：${tops.map(t => `「${esc(t)}」`).join("")}。一次只放一個舊案，不然兩案會混在一起。請按「清掉重放」，只放要沿用的那一個。</div>` : "")
     + (old ? `<div class="msg warn">有 ${old} 份是舊格式（.doc、.xls），網頁沒辦法改，會原樣放回。<br>要換資料的話，請先<a href="https://amanda04-hub.github.io/dalibao-online/轉新格式.zip" download>下載轉檔小工具</a>：解壓縮後，把舊案資料夾拖到「轉新格式.bat」上，它會在旁邊做一份「（新格式）」資料夾，再把那份拖進來。電腦要有 Word／Excel。</div>` : "")
     + `<table><tr><th>檔案</th><th style="width:160px">處理方式</th></tr>${OLD.files.map(x => `<tr><td>${esc(x.path)}</td><td><span class="tag ${KIND[x.kind][1]}">${KIND[x.kind][0]}</span></td></tr>`).join("")}</table>` : "";
   $("#no1").disabled = !OLD.files.length;
+  if ($("#clearOld")) $("#clearOld").onclick = () => { OLD.files = []; addFiles([]); };
 }
 async function walk(entry, pre, out) {
   if (entry.isFile) out.push({f: await new Promise((ok, no) => entry.file(ok, no)), path: pre + entry.name});
@@ -761,14 +806,24 @@ $("#no1").onclick = async () => {
     : `<tr><td colspan="3" style="color:var(--muted)">舊案裡沒有找到日期</td></tr>`;
   b.textContent = "下一步";
   b.disabled = false;
+  $("#rootName").value = ""; $("#rootName").dataset.mine = ""; $("#rootMsg").innerHTML = "";
   go("o2");
 };
 const repRow = (l, v) => `<tr><td>${esc(l)}</td><td><input type="text" class="ro" value="${esc(v)}"></td><td><input type="text" class="rn" placeholder="${l === "預算金額" ? "例：1,200,000" : ""}"></td></tr>`;
+/* 新資料夾名稱：跟著新案號、新案名自動帶；自己改過就不再動 */
+$("#repRows").addEventListener("input", () => {
+  if ($("#rootName").dataset.mine) return;
+  const [name, no] = $$("#repRows .rn").map(i => i.value.trim());
+  $("#rootName").value = safeName(no && name ? `${no}（${name}）` : name || no || "");
+});
+$("#rootName").oninput = e => { e.target.dataset.mine = e.target.value ? "1" : ""; $("#rootMsg").innerHTML = ""; };
 $("#addRow").onclick = () => $("#repRows").insertAdjacentHTML("beforeend", repRow("其他", ""));
 
 /* ---------- 沿用舊案：對照工程會最新版、換資料、打包 ---------- */
 $("#no2").onclick = async () => {
-  go("s5");
+  const root = safeName($("#rootName").value);
+  if (!root) { $("#rootMsg").innerHTML = `<div class="msg bad">請填新資料夾的名稱。</div>`; $("#rootName").focus(); return; }
+  go("s5"); doneBtns(canDir()); $("#saveDir").disabled = true;
   $("#dl").disabled = true; $("#doneTitle").textContent = "對照工程會最新版中…"; $("#result").innerHTML = "";
   const pairs = [];
   $$("#repRows tr").forEach(tr => {
@@ -782,8 +837,6 @@ $("#no2").onclick = async () => {
   const R = {pairs: pairs.map(p => ({re: new RegExp(reEsc(p.o), "g"), v: p.n})), dates: {}};
   $$("#dateRows [data-od]").forEach(i => { if (i.value) R.dates[i.dataset.od] = i.value; });
   const need = s => R.pairs.some(p => { p.re.lastIndex = 0; return p.re.test(s); }) || /\d\s*年/.test(s);
-  const newName = (pairs.find(p => p.o === $("#repRows .ro").value.trim()) || {}).n;
-  const root = (newName || "沿用舊案").replace(/[\\/:*?"<>|]/g, "_");
   const tops = new Set(OLD.files.map(x => x.path.includes("/") ? x.path.split("/")[0] : ""));
   const strip = tops.size === 1 && !tops.has("");
   const ents = [], rows = [];
@@ -809,6 +862,7 @@ $("#no2").onclick = async () => {
         row.cnt = cnt;
       }
     } catch (e) { row.err = String(e); data = x.bytes; }
+    if (rel === "請先看我.txt") continue;                  // 上次產出的說明：這次會重寫一份
     ents.push({name: path, data});
     rows.push(row);
   }
@@ -824,14 +878,15 @@ $("#no2").onclick = async () => {
     "定稿前一定要自己檢查：", ...CHECK.map((c, i) => `　${i + 1}. ${c}`)];
   ents.push({name: `${root}/請先看我.txt`, data: new TextEncoder().encode("﻿" + lines.join("\r\n"))});
   $("#progBar").style.width = "100%";
-  st.out = await zip(ents); st.outName = `${root}.zip`;
-  download();
+  st.out = await zip(ents); st.outName = `${root}.zip`; st.ents = ents; st.root = root;
+  if (!canDir()) download();
   const fills = rows.reduce((a, r) => a + r.cnt.f, 0), marks = rows.reduce((a, r) => a + r.cnt.k, 0);
-  $("#doneTitle").textContent = "做好了，已經下載";
-  $("#dl").disabled = false;
+  $("#doneTitle").textContent = canDir() ? "做好了，請存成新資料夾" : "做好了，已經下載";
+  $("#dl").disabled = false; $("#saveDir").disabled = false;
   const st2 = r => r.err ? "處理失敗，原檔放回" : r.pccErr ? r.pccErr : r.rec ? recNote(r.rec) : KIND[r.kind][0] === "換資料" ? "" : KIND[r.kind][0];
   $("#result").innerHTML = `<div class="msg ok">共 ${rows.length} 個檔案，換了 ${fills} 處（藍字）`
-    + (marks ? `，還有 ${marks} 個舊日期沒換（黃底）` : "") + `。工程會範本 ${pccRows.length} 份已對照最新版。下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」。</div>`
+    + (marks ? `，還有 ${marks} 個舊日期沒換（黃底）` : "") + `。工程會範本 ${pccRows.length} 份已對照最新版。${canDir() ? "" : `下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」，解壓縮後就是新資料夾。`}</div>`
+    + `<div id="dirMsg">${canDir() ? `<div class="msg warn">還沒存檔。請按最下面的「存成新資料夾」，選要放在哪裡，網頁會在裡面建立「${esc(root)}」。瀏覽器問能不能儲存變更時，按允許。<br>桌面、文件、下載這三個位置本身不能選，要選它們裡面的資料夾。</div>` : ""}</div>`
     + (rows.some(r => r.pccErr) ? `<div class="msg bad">有 ${rows.filter(r => r.pccErr).length} 份工程會範本沒對照到新版：要連上網路，從網址打開這個網頁。</div>` : "")
     + `<h3>定稿前一定要自己檢查</h3><ol class="check">${CHECK.map(c => `<li>${esc(c)}</li>`).join("")}</ol>`
     + `<h3>每份文件</h3><table><tr><th>文件</th><th>換了</th><th>舊日期黃底</th><th>工程會範本</th></tr>${rows.map(r => `<tr><td>${esc(r.path)}</td><td class="n">${r.cnt.f}</td><td class="n">${r.cnt.k}</td><td>${esc(st2(r))}</td></tr>`).join("")}</table>`
