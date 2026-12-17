@@ -118,12 +118,13 @@ mark{background:#fff1a8}
     <p class="lead">左邊是從舊案找到的資料，不對可以改；右邊填這一案的。沒填的不換。換過的字是藍色。</p>
     <table class="rep"><tr><th style="width:110px">項目</th><th>舊案寫的</th><th>這次改成</th></tr><tbody id="repRows"></tbody></table>
     <p><button class="btn" id="addRow">再加一列要換的字</button></p>
-    <h3>舊案的日期</h3>
-    <p class="lead" id="dateLead">填了新日期的會換掉；沒填的日期在學校自己的文件裡會加黃底，提醒你看。</p>
-    <table class="rep"><tr><th>舊案的日期</th><th style="width:90px">出現幾次</th><th>這次改成</th></tr><tbody id="dateRows"></tbody></table>
+    <h3>舊案的日期和時間</h3>
+    <p class="lead" id="dateLead">截標、開標、評審、議價排在最前面，請先填這幾個。時間先帶舊案的，不一樣要改。沒填新日期的，在學校自己的文件裡會加黃底，提醒你看。</p>
+    <table class="rep"><tr><th style="width:120px">這是什麼日期</th><th>舊案寫的</th><th style="width:80px">出現幾次</th><th>這次的日期</th><th>這次的時間</th></tr><tbody id="dateRows"></tbody></table>
+    <div id="dateMsg"></div>
     <h3>新資料夾的名稱</h3>
     <p class="lead">做好的文件會放進這個新資料夾，舊案資料夾不會動。會用上面填的案號、案名自動帶，也可以自己改。</p>
-    <input type="text" id="rootName" placeholder="例：116009（117年勞務工作委外）"><div id="rootMsg"></div>
+    <input type="text" id="rootName" placeholder="例：116009（117年勞務工作委外）"><div id="rootMsg"></div><div id="blankMsg"></div>
     <div class="bar"><button class="btn" data-go="o1">上一步</button><span class="sp"></span><button class="btn pri" id="no2">對照新版並產生文件</button></div>
   </div>
 
@@ -447,23 +448,169 @@ function edits(text, V, ctx = {}) {
 
 /* ---------- 沿用舊案：舊案的字換成這次的（藍字）；學校文件裡沒換到的舊日期黃底 ---------- */
 const OLD_DATE = new RegExp(`(\\d{2,3})\\s*年\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*日${DATE_TAIL}`, "g");
-function oldEdits(text, R, ctx = {}) {
-  const out = [];
-  const add = (s, e, v, k) => { if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k}); };
-  if (/\d\s*年/.test(text)) {
-    for (const m of text.matchAll(OLD_DATE)) {
-      const s = m.index, e = s + m[0].length;
-      if (/^.{0,10}(字第|號)/.test(text.slice(e, e + 14).replace(/\s/g, ""))) continue;       // 公文字號、函的日期：不動
-      const key = `${+m[1]}-${+m[2]}-${+m[3]}`, to = R.dates[key];
-      if (to) add(s, e, fmtDate(m[0], m[4], m[5], to, ""), "fill");
-      else if (ctx.markDates) add(s, s + m[0].length - (m[5] || "").length, null, "mark");
+const DOT_DATE = /(?<![\d.\/])(1\d\d)([.\/])(\d{1,2})\2(\d{1,2})(?![\d.\/])/g;                       // 114.12.10、114/12/10
+const MD_DATE = new RegExp(`(?<![\\d年]|年\\s)(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*日${DATE_TAIL}`, "g");   // 12月10日（前面沒有年）
+const okMD = (m, d) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31;
+const isDocNo = (t, e) => /^.{0,10}(字第|號)/.test(t.slice(e, e + 14).replace(/\s/g, ""));          // 公文字號、函的日期：不動
+const isVer = (t, e) => /^\s*[）)】]?\s*(版|修正|修訂)/.test(t.slice(e, e + 6));
+/* 時間：「上午09時30分」「9:30」→ 09:30；換成新時間時保留原本的寫法 */
+function normTime(tm) {
+  const m = (tm || "").match(/(上午|下午|中午)?\s*(\d{1,2})\s*(?:時|[:：])\s*(\d{1,2})?/);
+  if (!m) return "";
+  const h = +m[2] + (m[1] === "下午" && +m[2] < 12 ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${String(+(m[3] || 0)).padStart(2, "0")}`;
+}
+function newTime(tm, t) {
+  if (!t || t === normTime(tm)) return tm;
+  const [h, mi] = t.split(":").map(Number), ap = /上午|下午|中午/.test(tm), mm = String(mi).padStart(2, "0");
+  const hh = String(ap && h > 12 ? h - 12 : h).padStart(/(^|\D)0\d\s*[時:：]/.test(tm) ? 2 : 1, "0");
+  return tm.match(/^\s*/)[0] + (ap ? (h < 12 ? "上午" : h === 12 ? "中午" : "下午") : "") + (/[:：]/.test(tm) ? `${hh}:${mm}` : `${hh}時${mi || /分/.test(tm) ? mm + "分" : ""}`);
+}
+
+/* 金額：75萬2,194元、752,194、柒拾伍萬貳仟壹佰玖拾肆 都認得，換的時候照原本的寫法 */
+const BIGD = "零壹貳參肆伍陸柒捌玖";
+function fromBig(s) {
+  let tot = 0, sec = 0, n = 0;
+  for (const c of s.replace(/叁/g, "參").replace(/貮/g, "貳").replace(/〇/g, "零")) {
+    const d = BIGD.indexOf(c), u = {拾: 10, 佰: 100, 仟: 1000}[c];
+    if (d >= 0) n = d; else if (u) { sec += (n || 1) * u; n = 0; }
+    else { tot = (tot + sec + n) * (c === "萬" ? 1e4 : 1e8); sec = n = 0; }
+  }
+  return tot + sec + n;
+}
+function toBig(v) {
+  let out = "", zero = false;
+  for (const [u, name] of [[1e8, "億"], [1e4, "萬"], [1, ""]]) {
+    let g = Math.floor(v / u) % 1e4, part = "";
+    if (!g) { zero = zero || !!out; continue; }
+    for (const [w, wn] of [[1000, "仟"], [100, "佰"], [10, "拾"], [1, ""]]) {
+      const d = Math.floor(g / w) % 10;
+      if (d) { part += (zero && (out || part) ? "零" : "") + BIGD[d] + wn; zero = false; } else if (out || part) zero = true;
     }
+    out += part + name;
+    zero = g % 10 === 0 && u > 1 ? false : zero;
+  }
+  return out || "零";
+}
+const AMT = /(\d[\d,，]*)\s*萬(?:\s*(\d[\d,，]*))?(?=\s*[元圓整])|(?<![\d.,，\-－A-Za-z])\d[\d,，]{3,}(?![\d\-－年月號A-Za-z])|[零〇壹貳貮參叁肆伍陸柒捌玖拾佰仟萬億]{3,}/g;
+function amounts(t) {
+  return [...t.matchAll(AMT)].map(m => {
+    const raw = m[0].replace(/[,，]$/, "");
+    const type = m[1] ? "wan" : /\d/.test(raw) ? "num" : "big";
+    return {s: m.index, e: m.index + raw.length, raw, type, v: type === "wan" ? num(m[1]) * 1e4 + num(m[2] || "") : type === "num" ? num(raw) : fromBig(raw)};
+  }).filter(a => a.v >= 1000);
+}
+function fmtAmt(a, v) {
+  const c = x => /[,，]/.test(a.raw) || a.type === "wan" ? x.toLocaleString("en-US") : String(x);
+  if (a.type === "big") return toBig(v);
+  if (a.type === "wan" && v >= 1e4) return `${Math.floor(v / 1e4)}萬${v % 1e4 ? c(v % 1e4) : ""}`;
+  return c(v);
+}
+/* 這個金額是預算，還是決標、報價、底價（開標後才知道的） */
+function amtKind(t, s) {
+  const left = t.slice(Math.max(0, s - 24), s).replace(/\s/g, "");
+  const at = re => { const m = [...left.matchAll(re)].pop(); return m ? m.index + m[0].length : -1; };
+  const b = at(/預算|採購金額|不得高於|不得超過|上限/g), w = at(/決標|報價|標價|減價|底價|契約價金|議價|契約總價|結算|標價總額/g);
+  return b < 0 && w < 0 ? "" : b > w ? "budget" : "award";
+}
+/* 這個日期是什麼：看前後的字，再看檔名 */
+const KINDS = [["截止投標", /截止|截標|收受投標/], ["開標", /開標/], ["評審", /評審|評選|審查會|書審/], ["議價、決標", /議價|決標/], ["公告", /公告/], ["履約期限", /履約|應於|起至|同年/]];
+const KEY4 = ["截止投標", "開標", "評審", "議價、決標"];
+function kindOfDate(t, s, e, file) {
+  const left = t.slice(Math.max(0, s - 22), s).replace(/\s/g, "").split(/[。；]/).pop(), right = t.slice(e, e + 18).replace(/\s/g, "").split(/[。；]/)[0];
+  if (/(通知|發文|公文)日期[:：]?(中華)?(民國)?$/.test(left) || /^(依|依據)?(總務處)?$/.test(left) && /簽/.test(right)) return "簽、發文";
+  let best = "", at = -1;
+  for (const [k, re] of KINDS) { const m = [...left.matchAll(new RegExp(re, "g"))].pop(); if (m && m.index + m[0].length > at) { at = m.index + m[0].length; best = k; } }
+  if (best) return best;
+  at = 99;
+  for (const [k, re] of KINDS) { const m = right.match(re); if (m && m.index < at) { at = m.index; best = k; } }
+  if (best) return best;
+  if (/民國$|日期[:：]$/.test(left)) return "簽、發文";
+  if (/時間[:：]$/.test(left)) return /議價|決標/.test(file) ? "議價、決標" : /評審|評選|委員/.test(file) ? "評審" : /開標|簽到/.test(file) ? "開標" : "";
+  return "";
+}
+
+function oldEdits(text, R, ctx = {}) {
+  const out = [], mark = ctx.markDates;
+  const add = (s, e, v, k) => { if (!out.some(x => s < x.e && x.s < e)) out.push({s, e, v, k}); };
+  const full = [];                                                      // 這一段裡有寫年的日期，給「12月10日」這種沒寫年的對照
+  for (const m of text.matchAll(OLD_DATE)) {
+    const s = m.index, e = s + m[0].length;
+    if (isDocNo(text, e)) continue;
+    const to = R.dates[`${+m[1]}-${+m[2]}-${+m[3]}`];
+    full.push({s, y: to ? +to.d.slice(0, 4) : 0});
+    if (to) add(s, e, fmtDate(m[0], m[4], "", to.d, "") + (m[5] ? newTime(m[5], to.t[normTime(m[5])]) : ""), "fill");
+    else if (mark) add(s, e - (m[5] || "").length, null, "mark");
+  }
+  if (mark) {
+    for (const m of text.matchAll(DOT_DATE)) {
+      const s = m.index, e = s + m[0].length;
+      if (!okMD(m[3], m[4]) || isDocNo(text, e) || isVer(text, e)) continue;
+      const to = R.dates[`${+m[1]}-${+m[3]}-${+m[4]}`], pad = (o, v) => o.length === 2 ? v : String(+v);
+      if (to) { const [Y, M, D] = to.d.split("-"); add(s, e, `${Y - 1911}${m[2]}${pad(m[3], M)}${m[2]}${pad(m[4], D)}`, "fill"); }
+      else add(s, e, null, "mark");
+    }
+    for (const m of text.matchAll(MD_DATE)) {
+      const s = m.index, e = s + m[0].length, ks = Object.keys(R.dates).filter(k => k.endsWith(`-${+m[1]}-${+m[2]}`));
+      if (!okMD(m[1], m[2])) continue;
+      const to = ks.length === 1 && R.dates[ks[0]], prev = full.filter(x => x.s < s).pop(), same = /同年\s*$/.test(text.slice(0, s));
+      if (to && !(same && (!prev || prev.y !== +to.d.slice(0, 4)))) {
+        const f = fmtDate(m[0], m[3], "", to.d, "") + (m[4] ? newTime(m[4], to.t[normTime(m[4])]) : "");
+        add(s, e, prev && prev.y === +to.d.slice(0, 4) ? f.replace(/^\d+年/, "") : f, "fill");   // 跟前面寫的不同年：把年寫出來
+      } else if (R.md.has(`${+m[1]}-${+m[2]}`)) add(s, e - (m[4] || "").length, null, "mark");
+    }
+    for (const m of text.matchAll(/1\d\d\s*年\s*\d{0,2}\s*月\s*日/g)) add(m.index, m.index + m[0].length, null, "mark");   // 「114年12月　日」：日還沒填
+    for (const m of text.matchAll(/(?:散會|報到|簡報|開標|截止|截標|評審|評選|議價)[^\d。；]{0,10}((?:上午|下午|中午)?\s*\d{1,2}\s*時\s*\d{1,2}\s*分)/g))
+      add(m.index + m[0].length - m[1].length, m.index + m[0].length, null, "mark");                                    // 單獨寫的時間（散會等）
+  }
+  for (const a of amounts(text)) {
+    const kind = amtKind(text, a.s);
+    if (kind === "award") { if (mark || /契約價金.{0,8}$/.test(text.slice(0, a.s).replace(/\s/g, ""))) add(a.s, a.e, null, "mark"); }   // 決標價、報價：開標後才知道，不能拿預算去換
+    else if (!kind && a.v === R.budget.o) add(a.s, a.e, null, "mark");                 // 表格裡單獨一格金額：可能是預算，也可能是報價，給人看
+    else if (R.budget.o && a.v === R.budget.o) R.budget.n ? add(a.s, a.e, fmtAmt(a, R.budget.n), "fill") : mark && add(a.s, a.e, null, "mark");
   }
   for (const r of R.pairs) {
     r.re.lastIndex = 0;
     for (const m of text.matchAll(r.re)) add(m.index, m.index + m[0].length, r.v, "fill");
   }
   return out.sort((a, b) => b.s - a.s);
+}
+/* 檔名：舊案名、案號、日期（1141210）一起換；換成工程會新版的，檔名的版次也跟著換 */
+function newPath(rel, R, rec, used) {
+  const parts = rel.split("/");
+  let out = parts.map((x, i) => {
+    for (const r of R.pairs) { r.re.lastIndex = 0; x = x.replace(r.re, () => safeName(r.v)); }
+    return x.replace(/(?<!\d)(1\d\d)(\d\d)(\d\d)(?!\d)/g, (a, y, m, d) => {
+      if (i === parts.length - 1 && rec) return /已換成|整份換成|改用/.test(rec.狀態) ? rec.最新版 : a;
+      const to = R.dates[`${+y}-${+m}-${+d}`];
+      return to ? `${to.d.slice(0, 4) - 1911}${to.d.slice(5, 7)}${to.d.slice(8)}` : a;
+    });
+  }).join("/");
+  const [, base, x] = out.match(/^(.*?)(\.[^./]+)?$/);
+  for (let i = 2; used.has(out.toLowerCase()); i++) out = `${base}（${i}）${x || ""}`;
+  used.add(out.toLowerCase());
+  return out;
+}
+/* 產出後再讀一次：截標、開標、評審、議價、預算，每份文件各寫什麼 */
+function keyCheck(docs, R) {
+  const K = new Map([...KEY4, "預算金額"].map(k => [k, new Map()]));
+  const put = (k, v, f, old) => { const m = K.get(k); if (!m.has(v)) m.set(v, {files: new Set(), old}); m.get(v).files.add(f); };
+  for (const {file, texts} of docs) for (const t of texts) {
+    for (const m of t.matchAll(OLD_DATE)) {
+      const e = m.index + m[0].length, k = kindOfDate(t, m.index, e, file);
+      if (isDocNo(t, e) || !KEY4.includes(k)) continue;
+      const key = `${+m[1]}-${+m[2]}-${+m[3]}`;
+      put(k, `${+m[1]}年${+m[2]}月${+m[3]}日${m[5] ? " " + normTime(m[5]) : ""}`, file, R.old.has(key) && !Object.values(R.dates).some(x => { const [y, mo, d] = x.d.split("-").map(Number); return `${y - 1911}-${mo}-${d}` === key; }));
+    }
+    for (const a of amounts(t)) if (amtKind(t, a.s) === "budget" && a.v >= 1e4 && !/^(元|元整)?(以上|以下|以內|未達|者)/.test(t.slice(a.e).replace(/\s/g, "")) && !/(未達|逾|超過|達)(新臺幣|新台幣)?$/.test(t.slice(0, a.s).replace(/\s/g, "")))
+      put("預算金額", a.v.toLocaleString("en-US") + "元", file, a.v === R.budget.o && R.budget.n && R.budget.n !== a.v);
+  }
+  return [...K].map(([k, m]) => {
+    const vals = [...m].sort((a, b) => b[1].files.size - a[1].files.size).map(([v, x]) => ({v, files: [...x.files], old: x.old}));
+    const days = new Set(vals.map(x => x.v.split(" ")[0])), times = new Set(vals.map(x => x.v.split(" ")[1]).filter(Boolean));
+    const st = !vals.length ? "沒找到，請自己看文件" : vals.some(x => x.old) ? "還有舊案的" : days.size > 1 || (k !== "評審" && times.size > 1) ? "寫的不一樣，請核對" : "一致";
+    return {k, vals, st};
+  });
 }
 function applyStr(text, fn) {
   const es = fn(text);
@@ -770,40 +917,65 @@ drop.ondrop = async e => {
 async function textsOf(x) {
   if (x.texts) return x.texts;
   x.bytes = x.bytes || new Uint8Array(await x.f.arrayBuffer());
+  return (x.texts = await textsIn(x.bytes));
+}
+async function textsIn(bytes) {
   const out = [];
   try {
-    for (const en of unzip(x.bytes)) {
+    for (const en of unzip(bytes)) {
       if (!/^word\/document\.xml$|^xl\/sharedStrings\.xml$/.test(en.name)) continue;
       const doc = xmlDoc(new TextDecoder().decode(await readEntry(en)));
       if (en.name.startsWith("word")) out.push(...[...doc.getElementsByTagNameNS(W, "p")].map(p => segs(p).map(g => g.t.textContent).join("")));
       else out.push(...[...doc.getElementsByTagName("si")].map(si => si.textContent));
     }
   } catch (e) {}
-  return (x.texts = out.filter(Boolean));
+  return out.filter(Boolean);
 }
 $("#no1").onclick = async () => {
   const b = $("#no1"); b.disabled = true; b.textContent = "讀取舊案中…";
   const C = {name: new Map(), no: new Map(), budget: new Map()}, dates = new Map();
   const inc = (m, k, n = 1) => { if (k) m.set(k, (m.get(k) || 0) + n); };
   for (const x of OLD.files.filter(x => ["pcc", "word", "excel"].includes(x.kind))) {
+    const file = x.path.split("/").pop();
+    let before = "";
     for (const t of await textsOf(x)) {
       for (const m of t.matchAll(/(?:案\s*名|採購標的名稱|標的名稱|標案名稱|招標案件名稱|採購案名稱|採購名稱)\s*[:：︰]\s*[「『“"]?\s*([^「」『』“”"\s，。；：:（(]{3,60}?)\s*(?=[」』”"]|採購案|（|\(|，|。|；|\s|$)/g)) inc(C.name, m[1], 2);
       for (const m of t.matchAll(/本(?:校|機關)「([^」]{3,60}?)」/g)) inc(C.name, m[1].replace(/(勞務|財物|工程)?採購案?$/, ""));
       for (const m of t.matchAll(/(?:案\s*號|標案編號|採購案號)\s*[:：︰]?\s*([A-Za-z]{0,4}\s?[0-9][A-Za-z0-9\-－_]{2,30})/g)) inc(C.no, m[1].trim());
-      for (const m of t.matchAll(/預算金額[^0-9○〇]{0,40}?([0-9][0-9,，]{3,})\s*元/g)) inc(C.budget, m[1]);
+      for (const a of amounts(t)) if (a.v >= 1e4 && !/^(元|元整)?(以上|以下|以內|者)/.test(t.slice(a.e).replace(/\s/g, "")) && !/(未達|逾|超過|達)(新臺幣|新台幣)?$/.test(t.slice(0, a.s).replace(/\s/g, ""))
+        && (amtKind(t, a.s) === "budget" || /^(預算|採購)金額[:：]?$/.test(before))) inc(C.budget, a.v.toLocaleString("en-US"));
+      before = t.replace(/\s/g, "");
+      const see = (key, s, e, tm) => {
+        if (!dates.has(key)) dates.set(key, {n: 0, times: new Map(), kinds: new Map()});
+        const d = dates.get(key), k = kindOfDate(t, s, e, file);
+        d.n++; inc(d.kinds, k);
+        if (tm) inc(d.times, normTime(tm));
+      };
       for (const m of t.matchAll(OLD_DATE)) {
         const e = m.index + m[0].length;
-        if (/^.{0,10}(字第|號)/.test(t.slice(e, e + 14).replace(/\s/g, "")) || +m[1] < 100 || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) continue;
-        inc(dates, `${+m[1]}-${+m[2]}-${+m[3]}`);
+        if (isDocNo(t, e) || +m[1] < 100 || !okMD(m[2], m[3])) continue;
+        see(`${+m[1]}-${+m[2]}-${+m[3]}`, m.index, e, m[5]);
+      }
+      if (x.kind !== "pcc") for (const m of t.matchAll(DOT_DATE)) {
+        const e = m.index + m[0].length;
+        if (okMD(m[3], m[4]) && !isDocNo(t, e) && !isVer(t, e)) see(`${+m[1]}-${+m[3]}-${+m[4]}`, m.index, e, "");
       }
     }
   }
   const top = m => ([...m.entries()].sort((a, b) => b[1] - a[1])[0] || [""])[0];
   const rows = [["案名", top(C.name)], ["案號", top(C.no)], ["預算金額", top(C.budget)], ["其他", ""]];
   $("#repRows").innerHTML = rows.map(([l, v]) => repRow(l, v)).join("");
-  const ds = [...dates.entries()].sort((a, b) => { const p = s => s.split("-").map(Number); const [x, y] = [p(a[0]), p(b[0])]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
-  $("#dateRows").innerHTML = ds.length ? ds.map(([k, n]) => { const [y, mo, d] = k.split("-"); return `<tr><td>${y}年${mo}月${d}日</td><td class="n">${n}</td><td><input type="date" data-od="${k}"></td></tr>`; }).join("")
-    : `<tr><td colspan="3" style="color:var(--muted)">舊案裡沒有找到日期</td></tr>`;
+  const maxY = Math.max(0, ...[...dates.keys()].map(k => +k.split("-")[0]));              // 契約範本舉例的舊日期（例：107年）不列
+  const serial = k => { const [y, m, d] = k.split("-").map(Number); return y * 400 + m * 32 + d; }, rank = k => { const i = [...KEY4, "公告", "履約期限", "簽、發文"].indexOf(k); return i < 0 ? 9 : i; };
+  const ds = [...dates].filter(([k]) => +k.split("-")[0] >= maxY - 2).map(([k, d]) => ({k, ...d, kind: ([...d.kinds].filter(x => x[0]).sort((a, b) => KEY4.includes(b[0]) - KEY4.includes(a[0]) || b[1] - a[1])[0] || [""])[0]}))   // 同一天也發文、簽辦時，以開標、評審這類為準
+   
+    .sort((a, b) => rank(a.kind) - rank(b.kind) || serial(a.k) - serial(b.k));
+  $("#dateRows").innerHTML = ds.length ? ds.map(({k, n, times, kind}) => {
+    const [y, mo, d] = k.split("-"), ts = [...times.keys()].sort();
+    return `<tr data-kind="${kind}"><td>${KEY4.includes(kind) ? `<b>${kind}</b>` : kind || "看不出來"}</td><td>${y}年${mo}月${d}日${ts.length ? "<br>" + ts.join("、") : ""}</td><td class="n">${n}</td><td><input type="date" data-od="${k}"></td>`
+      + `<td>${ts.map(t => `${ts.length > 1 ? `<small>原 ${t}</small> ` : ""}<input type="time" data-ok="${k}" data-ot="${t}" value="${t}">`).join("<br>")}</td></tr>`;
+  }).join("") : `<tr><td colspan="5" style="color:var(--muted)">舊案裡沒有找到日期</td></tr>`;
+  checkDates();
   b.textContent = "下一步";
   b.disabled = false;
   $("#rootName").value = ""; $("#rootName").dataset.mine = ""; $("#rootMsg").innerHTML = "";
@@ -816,6 +988,24 @@ $("#repRows").addEventListener("input", () => {
   const [name, no] = $$("#repRows .rn").map(i => i.value.trim());
   $("#rootName").value = safeName(no && name ? `${no}（${name}）` : name || no || "");
 });
+/* 新日期合不合理：先後順序、星期六日 */
+function checkDates() {
+  const miss = ["截止投標", "開標"].filter(k => !$$("#dateRows tr").some(tr => tr.dataset.kind === k)), msg = [];
+  if (miss.length) msg.push(`舊案裡找不到${miss.map(k => `「${k}」`).join("、")}的日期，可能寫在舊格式（.doc）的檔案裡，做好後要自己在文件裡改。`);
+  const got = KEY4.map(k => { const v = $$("#dateRows tr").filter(tr => tr.dataset.kind === k).map(tr => { const i = tr.querySelector("[data-od]"), t = tr.querySelector("[data-ot]"); return i.value && `${i.value} ${t ? t.value : ""}`; }).filter(Boolean).sort(); return {k, a: v[0], z: v[v.length - 1]}; }).filter(x => x.a);
+  for (let i = 1; i < got.length; i++) if (got[i].a.slice(0, 10) < got[i - 1].a.slice(0, 10) || (got[i].a.length > 11 && got[i - 1].a.length > 11 && got[i].a < got[i - 1].a)) msg.push(`「${got[i].k}」比「${got[i - 1].k}」還早，請再看一次。`);
+  $$("#dateRows tr").forEach(tr => { const i = tr.querySelector("[data-od]"); if (i && i.value && KEY4.includes(tr.dataset.kind)) { const [y, m, d] = i.value.split("-").map(Number), w = new Date(y, m - 1, d).getDay(); if (w % 6 === 0) msg.push(`「${tr.dataset.kind}」${y - 1911}年${m}月${d}日是星期${WD[w]}。`); } });
+  $("#dateMsg").innerHTML = msg.length ? `<div class="msg warn">${msg.map(esc).join("<br>")}</div>` : "";
+}
+$("#dateRows").addEventListener("input", checkDates);
+/* 重要的沒填：先提醒一次，再按才產生 */
+function blanks() {
+  const out = [], r = $$("#repRows tr");
+  ["案名", "案號", "預算金額"].forEach((l, i) => { if (!r[i].querySelector(".rn").value.trim()) out.push(l); else if (!r[i].querySelector(".ro").value.trim()) out.push(`${l}（左邊「舊案寫的」是空的，不知道要換哪裡）`); });
+  $$("#dateRows tr").forEach(tr => { const i = tr.querySelector("[data-od]"); if (i && !i.value && KEY4.includes(tr.dataset.kind)) { const [y, m, d] = i.dataset.od.split("-"); out.push(`${tr.dataset.kind}（舊案 ${y}年${m}月${d}日）`); } });
+  return out;
+}
+$("#o2").addEventListener("input", () => { $("#blankMsg").innerHTML = ""; $("#no2").dataset.sure = ""; $("#no2").textContent = "對照新版並產生文件"; });
 $("#rootName").oninput = e => { e.target.dataset.mine = e.target.value ? "1" : ""; $("#rootMsg").innerHTML = ""; };
 $("#addRow").onclick = () => $("#repRows").insertAdjacentHTML("beforeend", repRow("其他", ""));
 
@@ -823,20 +1013,29 @@ $("#addRow").onclick = () => $("#repRows").insertAdjacentHTML("beforeend", repRo
 $("#no2").onclick = async () => {
   const root = safeName($("#rootName").value);
   if (!root) { $("#rootMsg").innerHTML = `<div class="msg bad">請填新資料夾的名稱。</div>`; $("#rootName").focus(); return; }
+  const bl = blanks();
+  if (bl.length && !$("#no2").dataset.sure) {
+    $("#blankMsg").innerHTML = `<div class="msg warn">這幾項還沒填，文件裡會留著舊案的：<br>${bl.map(esc).join("<br>")}<br>要補就往上填；確定先不換，再按一次下面的按鈕。</div>`;
+    $("#no2").dataset.sure = "1"; $("#no2").textContent = "先不換，繼續產生"; return;
+  }
+  $("#no2").dataset.sure = ""; $("#no2").textContent = "對照新版並產生文件"; $("#blankMsg").innerHTML = "";
   go("s5"); doneBtns(canDir()); $("#saveDir").disabled = true;
   $("#dl").disabled = true; $("#doneTitle").textContent = "對照工程會最新版中…"; $("#result").innerHTML = "";
-  const pairs = [];
+  const pairs = [], budget = {o: 0, n: 0}, used = new Set(["請先看我.txt"]), docs = [];
   $$("#repRows tr").forEach(tr => {
     const o = tr.querySelector(".ro").value.trim();
     let n = tr.querySelector(".rn").value.trim();
+    if (tr.cells[0].textContent === "預算金額") { budget.o = num(o); budget.n = num(n); return; }
     if (!o || !n || o === n) return;
-    if (tr.cells[0].textContent === "預算金額" && /^[\d,，]+$/.test(n)) n = /[,，]/.test(o) ? num(n).toLocaleString("en-US") : String(num(n));
     pairs.push({o, n});
   });
   pairs.sort((a, b) => b.o.length - a.o.length);
-  const R = {pairs: pairs.map(p => ({re: new RegExp(reEsc(p.o), "g"), v: p.n})), dates: {}};
-  $$("#dateRows [data-od]").forEach(i => { if (i.value) R.dates[i.dataset.od] = i.value; });
-  const need = s => R.pairs.some(p => { p.re.lastIndex = 0; return p.re.test(s); }) || /\d\s*年/.test(s);
+  const R = {pairs: pairs.map(p => ({re: new RegExp(reEsc(p.o), "g"), v: p.n})), dates: {}, budget, old: new Set(), md: new Set()};
+  $$("#dateRows [data-od]").forEach(i => {
+    const k = i.dataset.od; R.old.add(k); R.md.add(k.split("-").slice(1).join("-"));
+    if (i.value) R.dates[k] = {d: i.value, t: Object.fromEntries($$(`#dateRows [data-ok="${k}"]`).map(x => [x.dataset.ot, x.value]))};
+  });
+  const need = () => true;                                  // 字可能被 Word 拆成好幾段，每份都要打開看
   const tops = new Set(OLD.files.map(x => x.path.includes("/") ? x.path.split("/")[0] : ""));
   const strip = tops.size === 1 && !tops.has("");
   const ents = [], rows = [];
@@ -844,7 +1043,7 @@ $("#no2").onclick = async () => {
     const x = OLD.files[i];
     $("#progBar").style.width = Math.round(i / OLD.files.length * 100) + "%";
     $("#doneTitle").textContent = `處理中（${i + 1}／${OLD.files.length}）：${x.path.split("/").pop()}`;
-    const rel = strip ? x.path.split("/").slice(1).join("/") : x.path, path = `${root}/${rel}`;
+    const rel = strip ? x.path.split("/").slice(1).join("/") : x.path;
     const row = {path: rel, kind: x.kind, cnt: {f: 0, k: 0}};
     x.bytes = x.bytes || new Uint8Array(await x.f.arrayBuffer());
     let data = x.bytes;
@@ -863,18 +1062,27 @@ $("#no2").onclick = async () => {
       }
     } catch (e) { row.err = String(e); data = x.bytes; }
     if (rel === "請先看我.txt") continue;                  // 上次產出的說明：這次會重寫一份
-    ents.push({name: path, data});
+    row.path = newPath(rel, R, row.rec, used);
+    if (row.path !== rel) row.from = rel;
+    ents.push({name: `${root}/${row.path}`, data});
     rows.push(row);
+    if (["word", "pcc"].includes(x.kind) || x.kind === "excel") docs.push({file: row.path.split("/").pop(), texts: await textsIn(data)});
+    if (x.kind === "excel" && budget.o && budget.n) for (const en of unzip(data)) if (/^xl\/worksheets\/sheet\d+\.xml$/.test(en.name) && new TextDecoder().decode(await readEntry(en)).includes(`<v>${budget.o}</v>`)) { row.xl = true; break; }
   }
-  const pccRows = rows.filter(r => r.rec);
+  const pccRows = rows.filter(r => r.rec), kc = keyCheck(docs, R), nOld = rows.filter(r => r.kind === "oldfmt").length, xl = rows.filter(r => r.xl), ren = rows.filter(r => r.from);
   const lines = ["大禮包線上版　沿用舊案　產出說明", "",
     "換掉的資料：", ...(pairs.length ? pairs.map(p => `　${p.o} → ${p.n}`) : ["　（沒有）"]),
-    ...Object.entries(R.dates).map(([k, v]) => { const [y, m, d] = k.split("-"); return `　${y}年${m}月${d}日 → ${fmtDate("", "", "", v, "")}`; }), "",
-    "藍字＝換成這次資料的地方；學校文件裡黃底的日期＝舊案的日期，沒有換，要自己看。", "金額、人名、廠商等沒有列在上面的，舊案寫什麼就還是什麼，請逐份看過。", "",
+    ...Object.entries(R.dates).map(([k, v]) => { const [y, m, d] = k.split("-"); return `　${y}年${m}月${d}日 → ${fmtDate("", "", "", v.d, "")}${Object.entries(v.t).map(([a, b]) => `，時間 ${a} → ${b || a}`).join("")}`; }),
+    ...(budget.o && budget.n ? [`　預算 ${budget.o.toLocaleString("en-US")}元 → ${budget.n.toLocaleString("en-US")}元`] : []), "",
+    "重要日期、金額核對（做好後重新讀過每份 Word、Excel）：",
+    ...kc.flatMap(x => [`　${x.k}：${x.st}`, ...x.vals.map(v => `　　${v.v}${v.old ? "（舊案的）" : ""}　← ${v.files.join("、")}`)]),
+    ...(nOld ? [`　有 ${nOld} 份舊格式（.doc、.xls）沒辦法讀，要自己看。`] : []), ...xl.map(r => `　${r.path}：裡面有數字格還是舊的預算金額，要自己改。`), "",
+    ...(ren.length ? ["改過的檔名：", ...ren.map(r => `　${r.from} → ${r.path}`), ""] : []),
+    "藍字＝換成這次資料的地方；學校文件裡黃底＝舊案的日期、時間，或決標價、報價這類開標後才知道的金額，沒有換，要自己看。", "其他金額、人名、廠商等沒有列在上面的，舊案寫什麼就還是什麼，請逐份看過。", "",
     `工程會範本（對照 ${fmtD(CHECKED)} 查核的最新版）：`, "藍字黃底＝工程會新版修正的地方。",
     ...(pccRows.length ? pccRows.flatMap(r => [`　${r.path}：${recNote(r.rec)}`, ...(r.rec.要人看 || []).map(m => `　　・${m.情形}：${(m.新版 || m.舊案 || "").slice(0, 60)}…`)]) : ["　（舊案裡沒有找到投標須知、契約、聲明書）"]),
     ...rows.filter(r => r.pccErr).map(r => `　${r.path}：${r.pccErr}`), "",
-    "每份文件：", ...rows.map(r => `　${r.path}　${r.err ? "（處理失敗，原檔放回）" : r.kind === "oldfmt" ? "（舊格式，原樣放回）" : r.kind === "other" ? "（原樣放回）" : `換了 ${r.cnt.f} 處` + (r.cnt.k ? `，舊日期黃底 ${r.cnt.k} 處` : "")}`), "",
+    "每份文件：", ...rows.map(r => `　${r.path}　${r.err ? "（處理失敗，原檔放回）" : r.kind === "oldfmt" ? "（舊格式，原樣放回）" : r.kind === "other" ? "（原樣放回）" : `換了 ${r.cnt.f} 處` + (r.cnt.k ? `，黃底 ${r.cnt.k} 處` : "")}`), "",
     "定稿前一定要自己檢查：", ...CHECK.map((c, i) => `　${i + 1}. ${c}`)];
   ents.push({name: `${root}/請先看我.txt`, data: new TextEncoder().encode("﻿" + lines.join("\r\n"))});
   $("#progBar").style.width = "100%";
@@ -885,11 +1093,14 @@ $("#no2").onclick = async () => {
   $("#dl").disabled = false; $("#saveDir").disabled = false;
   const st2 = r => r.err ? "處理失敗，原檔放回" : r.pccErr ? r.pccErr : r.rec ? recNote(r.rec) : KIND[r.kind][0] === "換資料" ? "" : KIND[r.kind][0];
   $("#result").innerHTML = `<div class="msg ok">共 ${rows.length} 個檔案，換了 ${fills} 處（藍字）`
-    + (marks ? `，還有 ${marks} 個舊日期沒換（黃底）` : "") + `。工程會範本 ${pccRows.length} 份已對照最新版。${canDir() ? "" : `下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」，解壓縮後就是新資料夾。`}</div>`
+    + (marks ? `，還有 ${marks} 處舊日期或金額沒換（黃底）` : "") + `。工程會範本 ${pccRows.length} 份已對照最新版。${canDir() ? "" : `下載的壓縮檔在「下載」資料夾，檔名「${esc(st.outName)}」，解壓縮後就是新資料夾。`}</div>`
     + `<div id="dirMsg">${canDir() ? `<div class="msg warn">還沒存檔。請按最下面的「存成新資料夾」，選要放在哪裡，網頁會在裡面建立「${esc(root)}」。瀏覽器問能不能儲存變更時，按允許。<br>桌面、文件、下載這三個位置本身不能選，要選它們裡面的資料夾。</div>` : ""}</div>`
     + (rows.some(r => r.pccErr) ? `<div class="msg bad">有 ${rows.filter(r => r.pccErr).length} 份工程會範本沒對照到新版：要連上網路，從網址打開這個網頁。</div>` : "")
+    + `<h3>重要日期、金額核對</h3><p class="lead">做好後重新讀過每份 Word、Excel，這是文件裡實際寫的。</p><table><tr><th style="width:110px">項目</th><th>文件裡寫的</th><th style="width:170px">結果</th></tr>${kc.map(x => `<tr><td><b>${x.k}</b></td><td>${x.vals.map(v => `${esc(v.v)}${v.old ? "（舊案的）" : ""}<br><small>${v.files.map(esc).join("、")}</small>`).join("<br>") || "—"}</td><td><span class="tag ${x.st === "一致" ? "g" : "w"}">${x.st}</span></td></tr>`).join("")}</table>`
+    + (nOld ? `<div class="msg warn">有 ${nOld} 份舊格式（.doc、.xls）網頁讀不到，裡面的日期、金額要自己看。</div>` : "")
+    + (xl.length ? `<div class="msg warn">Excel 裡有數字格還是舊的預算金額，要自己改：${xl.map(r => esc(r.path)).join("、")}</div>` : "")
     + `<h3>定稿前一定要自己檢查</h3><ol class="check">${CHECK.map(c => `<li>${esc(c)}</li>`).join("")}</ol>`
-    + `<h3>每份文件</h3><table><tr><th>文件</th><th>換了</th><th>舊日期黃底</th><th>工程會範本</th></tr>${rows.map(r => `<tr><td>${esc(r.path)}</td><td class="n">${r.cnt.f}</td><td class="n">${r.cnt.k}</td><td>${esc(st2(r))}</td></tr>`).join("")}</table>`
+    + `<h3>每份文件</h3><table><tr><th>文件</th><th>換了</th><th>黃底要看</th><th>工程會範本</th></tr>${rows.map(r => `<tr><td>${esc(r.path)}</td><td class="n">${r.cnt.f}</td><td class="n">${r.cnt.k}</td><td>${esc(st2(r))}</td></tr>`).join("")}</table>`
     + (pccRows.some(r => (r.rec.要人看 || []).length) ? `<h3>工程會範本要人看的地方</h3><ul>${pccRows.flatMap(r => (r.rec.要人看 || []).map(m => `<li><b>${esc(r.path.split("/").pop())}</b>：${esc(m.情形)}<br><small>${esc((m.新版 || m.舊案 || "").slice(0, 120))}</small></li>`)).join("")}</ul>` : "");
 };
 const CHECK = [
